@@ -184,7 +184,6 @@ function startScheduler() {
   const tick = async () => {
     if (config.mockMode) return;
     try {
-      await require('./launcher').discoverPools();
       const r = await runCycle();
       await recordRun(r, null);
     } catch (e) {

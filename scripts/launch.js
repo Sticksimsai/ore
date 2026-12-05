@@ -1,7 +1,6 @@
 // Command-line launch (the admin page at /admin does the same thing).
 //   node scripts/launch.js           -> preflight report only
 //   node scripts/launch.js --send    -> launches with TOKEN_URI (or SITE_URL/token/metadata.json)
-//   node scripts/launch.js --offline -> validate curve maths without RPC
 require('dotenv').config();
 const config = require('../src/config');
 const store = require('../src/store');
@@ -9,11 +8,6 @@ const runtime = require('../src/runtime');
 const launcher = require('../src/launcher');
 
 (async () => {
-  if (process.argv.includes('--offline')) {
-    const c = launcher.curve(Number(process.env.PAXG_DECIMALS || 8));
-    require('@meteora-ag/dynamic-bonding-curve-sdk').validateConfigParameters({ ...c, leftoverReceiver: require('@solana/web3.js').Keypair.generate().publicKey });
-    return console.log('Curve OK. migrationQuoteThreshold:', c.migrationQuoteThreshold.toString());
-  }
   await store.init(); await runtime.init();
   const report = await launcher.preflight();
   console.log(JSON.stringify(report, null, 2));

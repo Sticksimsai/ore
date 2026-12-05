@@ -1,4 +1,4 @@
-// Solana access: holder snapshots, PAXG transfers and Meteora fee claims.
+// Solana access: holder snapshots, PAXG transfers and Pump.fun creator-fee claims.
 const {
   Connection, Keypair, PublicKey, Transaction, ComputeBudgetProgram, sendAndConfirmTransaction,
 } = require('@solana/web3.js');
@@ -126,38 +126,17 @@ async function signatureOutcome(sig, lastValidBlockHeight) {
   return height > lastValidBlockHeight ? 'failed' : 'unknown';
 }
 
-// Keep the pool moving without anyone watching:
-//  - when the bonding curve fills, trigger the migration to DAMM v2 ourselves (anyone may call it)
-//  - after migration, pull the partner's share of any surplus PAXG into the treasury
+// Where the coin trades now. Pump.fun graduates coins to PumpSwap on its own; nothing to trigger.
 async function maintainPool() {
-  const out = { stage: 'none', actions: [] };
-  if (!config.dbcPool) return out;
-  const { DynamicBondingCurveClient } = require('@meteora-ag/dynamic-bonding-curve-sdk');
-  const client = new DynamicBondingCurveClient(conn(), 'confirmed');
-  const payer = treasury();
-  const pool = await client.state.getPool(config.dbcPool);
-  if (!pool) return out;
-  const migrated = !!Number(pool.isMigrated);
-  if (!migrated) {
-    const threshold = await client.state.getPoolMigrationQuoteThreshold(config.dbcPool);
-    const progress = threshold.isZero() ? 0 : Math.min(1, Number(pool.quoteReserve.muln(10000).div(threshold).toString()) / 10000);
-    out.stage = 'curve'; out.progress = progress;
-    if (pool.quoteReserve.gte(threshold)) {
-      const { transaction, firstPositionNftKeypair, secondPositionNftKeypair } = await client.migration.migrateToDammV2({ payer: payer.publicKey, pool: new PublicKey(config.dbcPool) });
-      transaction.instructions.unshift(...priorityIxs(1_000_000));
-      const sig = await sendAndConfirmTransaction(conn(), transaction, [payer, firstPositionNftKeypair, secondPositionNftKeypair], { commitment: 'confirmed' });
-      out.actions.push({ type: 'migrate', sig }); out.stage = 'graduated';
-    }
-    return out;
-  }
-  out.stage = 'graduated'; out.progress = 1;
-  if (!Number(pool.isPartnerWithdrawSurplus)) {
-    try {
-      const tx = await client.partner.partnerWithdrawSurplus({ feeClaimer: payer.publicKey, pool: new PublicKey(config.dbcPool) });
-      const sig = await sendAndConfirmTransaction(conn(), tx, [payer], { commitment: 'confirmed' });
-      out.actions.push({ type: 'surplus', sig });
-    } catch (e) { out.actions.push({ type: 'surplus', error: e.message }); }
-  }
+  const out = { stage: 'none', actions: [], venue: 'pumpfun' };
+  if (!config.tokenMint) return out;
+  const { OnlinePumpSdk } = require('@pump-fun/pump-sdk');
+  const bc = await new OnlinePumpSdk(conn()).fetchBondingCurve(new PublicKey(config.tokenMint)).catch(() => null);
+  if (!bc) return out;
+  const sold = bc.tokenTotalSupply.sub(bc.realTokenReserves);
+  out.stage = bc.complete ? 'graduated' : 'curve';
+  out.progress = bc.complete ? 1 : Math.min(1, Number(sold.muln(10000).div(bc.tokenTotalSupply).toString()) / 10000 / 0.8);
+  out.creatorFeeBps = Number(bc.creatorFeeBps?.toString?.() ?? 0);
   return out;
 }
 
@@ -165,50 +144,22 @@ async function solBalance() {
   return (await conn().getBalance(treasury().publicKey)) / 1e9;
 }
 
-// Pull PAXG trading fees into the treasury from wherever the coin trades now.
+// Pull the coin's PAXG creator fees into the treasury: Pump.fun bonding curve vault and,
+// after graduation, the PumpSwap creator vault, in one call.
 async function claimFees() {
   const payer = treasury();
-  const out = { source: null, sig: null };
-  if (config.dbcPool) {
-    const { DynamicBondingCurveClient } = require('@meteora-ag/dynamic-bonding-curve-sdk');
-    const client = new DynamicBondingCurveClient(conn(), 'confirmed');
-    const pool = await client.state.getPool(config.dbcPool);
-    if (pool && !pool.isMigrated) {
-      const m = await client.state.getPoolFeeMetrics(config.dbcPool);
-      if (m.current.partnerQuoteFee.gtn(0)) {
-        const tx = await client.partner.claimPartnerTradingFee({
-          pool: new PublicKey(config.dbcPool), feeClaimer: payer.publicKey, payer: payer.publicKey,
-          maxBaseAmount: new BN(0), maxQuoteAmount: new BN('18446744073709551615'), receiver: payer.publicKey,
-        });
-        out.sig = await sendAndConfirmTransaction(conn(), tx, [payer], { commitment: 'confirmed' });
-      }
-      out.source = 'bonding-curve';
-      return out;
-    }
-  }
-  const { CpAmm, getUnClaimLpFee, getTokenProgram } = require('@meteora-ag/cp-amm-sdk');
-  const amm = new CpAmm(conn());
-  const positions = await amm.getPositionsByUser(payer.publicKey);
-  const paxg = new PublicKey(config.paxgMint);
-  const coin = new PublicKey(config.tokenMint);
-  for (const p of positions) {
-    const poolAddr = p.positionState.pool;
-    if (config.dammPool && !poolAddr.equals(new PublicKey(config.dammPool))) continue;
-    const ps = await amm.fetchPoolState(poolAddr);
-    const pair = [ps.tokenAMint.toBase58(), ps.tokenBMint.toBase58()];
-    if (!pair.includes(paxg.toBase58()) || !pair.includes(coin.toBase58())) continue;
-    const fee = getUnClaimLpFee(ps, p.positionState);
-    if (fee.feeTokenA.isZero() && fee.feeTokenB.isZero()) { out.source = 'amm'; continue; }
-    const tx = await amm.claimPositionFee({
-      owner: payer.publicKey, position: p.position, pool: poolAddr, positionNftAccount: p.positionNftAccount,
-      tokenAMint: ps.tokenAMint, tokenBMint: ps.tokenBMint, tokenAVault: ps.tokenAVault, tokenBVault: ps.tokenBVault,
-      tokenAProgram: getTokenProgram(ps.tokenAFlag), tokenBProgram: getTokenProgram(ps.tokenBFlag),
-      receiver: payer.publicKey, feePayer: payer.publicKey,
-    });
-    out.sig = await sendAndConfirmTransaction(conn(), tx, [payer], { commitment: 'confirmed' });
-    out.source = 'amm';
-  }
-  return out;
+  const { OnlinePumpSdk } = require('@pump-fun/pump-sdk');
+  const online = new OnlinePumpSdk(conn());
+  const info = await mintInfo(config.paxgMint);
+  const ixs = await online.collectCoinCreatorFeeV2Instructions(payer.publicKey, info.mint, info.programId, payer.publicKey);
+  if (!ixs.length) return { source: 'pumpfun', sig: null };
+  const before = await paxgBalance(payer.publicKey);
+  const tx = new Transaction().add(...priorityIxs(300000), ...ixs);
+  let sig = null;
+  try { sig = await sendAndConfirmTransaction(conn(), tx, [payer], { commitment: 'confirmed' }); }
+  catch (e) { if (!/empty|zero|nothing|insufficient|0x1771/i.test(e.message)) throw e; } // empty vaults are fine
+  const after = await paxgBalance(payer.publicKey);
+  return { source: 'pumpfun', sig, collected: (after - before).toString() };
 }
 
 module.exports = { conn, treasury, mintInfo, snapshotHolders, paxgBalance, paxgAtaSet, buildPaxgBatch, submit, signatureOutcome, claimFees, maintainPool, solBalance };

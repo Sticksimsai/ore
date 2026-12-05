@@ -19,6 +19,9 @@ const toUi = (raw, dec) => Number(B(raw)) / 10 ** dec;
 const nextAt = () => (Math.floor(Date.now() / config.cycleMs) + 1) * config.cycleMs;
 const origin = (req) => (config.brand.siteUrl || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
 
+let savedFeeBps = null;
+const launchFeeBps = () => savedFeeBps ?? config.launchDefaults.creatorFeeBps;
+
 function treasuryAddress() {
   if (process.env.TREASURY_ADDRESS) return process.env.TREASURY_ADDRESS;
   try { return config.treasurySecret ? require('./chain').treasury().publicKey.toBase58() : ''; } catch { return ''; }
@@ -65,7 +68,8 @@ app.get('/api/config', (req, res) => {
     treasury: treasuryAddress(), cycleMinutes: config.cycleMinutes, cyclesPerDay: config.cyclesPerDay,
     holdBonusStep: config.holdBonusStep, holdBonusCap: config.holdBonusCap, maxBonusCycles: config.maxBonusCycles,
     bonusReserveBps: config.bonusReserveBps, minHolding: config.minHolding, minPayoutPaxg: config.minPayoutPaxg,
-    minPayoutNewAtaPaxg: config.minPayoutNewAtaPaxg, feeBps: config.launchDefaults.feeBps, supply: config.launchDefaults.supply,
+    minPayoutNewAtaPaxg: config.minPayoutNewAtaPaxg, feeBps: launchFeeBps(), supply: config.launchDefaults.supply, venue: 'pumpfun',
+    tradeUrl: config.tokenMint ? `https://pump.fun/coin/${config.tokenMint}` : null,
   });
 });
 
@@ -199,7 +203,9 @@ app.post('/api/admin/launch', admin, async (req, res) => {
     const pre = await launcher.preflight();
     if (!pre.ready) throw new Error('Not ready: ' + pre.problems.join('; '));
     const uri = req.body.uri || `${origin(req)}/token/metadata.json`;
-    res.json({ ok: true, ...(await launcher.launch({ uri })) });
+    const r = await launcher.launch({ uri });
+    if (r.creatorFeeBps) savedFeeBps = r.creatorFeeBps;
+    res.json({ ok: true, ...r });
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
 
@@ -217,7 +223,9 @@ app.post('/api/admin/export-key', admin, (req, res) => {
 app.get('/healthz', (req, res) => res.send('ok'));
 
 const port = process.env.PORT || 3000;
-store.init().then(() => runtime.init()).then(() => {
+store.init().then(() => runtime.init()).then(async () => {
+  const s0 = await store.read();
+  if (s0.launch?.creatorFeeBps) savedFeeBps = s0.launch.creatorFeeBps;
   app.listen(port, () => console.log(`${config.brand.name} on :${port}${config.mockMode ? ' (waiting for launch)' : ' (live: ' + config.tokenMint + ')'}`));
   keeper.startScheduler();
 }).catch((e) => { console.error('startup failed', e); process.exit(1); });

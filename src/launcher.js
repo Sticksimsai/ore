@@ -1,44 +1,29 @@
-// Launch the coin on a Meteora bonding curve quoted in PAXG, from the treasury wallet.
-// All trading fees go to the treasury in PAXG. When the curve fills, liquidity migrates to
-// Meteora DAMM v2 and the treasury's LP position is permanently locked but keeps earning fees.
-const { Keypair, PublicKey, LAMPORTS_PER_SOL, sendAndConfirmTransaction } = require('@solana/web3.js');
+// Launch ORE on Pump.fun, paired with Paxos's PAXG (a Pump.fun "custom pair"), from the treasury wallet.
+// The treasury is the coin's creator, so every trade's creator fee lands in its Pump.fun creator
+// vault in PAXG. The keeper collects it each cycle and pays holders. Pump.fun graduates the coin
+// to PumpSwap by itself; creator fees keep accruing there and are collected the same way.
+const { Keypair, PublicKey, LAMPORTS_PER_SOL, Transaction, ComputeBudgetProgram, sendAndConfirmTransaction } = require('@solana/web3.js');
 const { TOKEN_2022_PROGRAM_ID } = require('@solana/spl-token');
+const BN = require('bn.js');
 const config = require('./config');
 
-const DAMM_V2 = new PublicKey('cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG');
 const MIN_SOL_TO_LAUNCH = 0.05;
+const pump = () => require('@pump-fun/pump-sdk');
 
-function sdk() { return require('@meteora-ag/dynamic-bonding-curve-sdk'); }
-
-function curve(quoteDecimals, p = config.launchDefaults) {
-  const s = sdk();
-  return s.buildCurveWithMarketCap({
-    token: {
-      tokenType: s.TokenType.SPLToken, tokenBaseDecimal: s.TokenDecimal.SIX, tokenQuoteDecimal: quoteDecimals,
-      tokenAuthorityOption: s.TokenAuthorityOption.Immutable, totalTokenSupply: p.supply, leftover: 0,
-    },
-    fee: {
-      baseFeeParams: { baseFeeMode: s.BaseFeeMode.FeeSchedulerLinear, feeSchedulerParam: { startingFeeBps: p.feeBps, endingFeeBps: p.feeBps, numberOfPeriod: 0, totalDuration: 0 } },
-      dynamicFeeEnabled: false, collectFeeMode: s.CollectFeeMode.QuoteToken, creatorTradingFeePercentage: 0,
-      poolCreationFee: 0, enableFirstSwapWithMinFee: false,
-    },
-    migration: {
-      migrationOption: s.MigrationOption.MET_DAMM_V2, migrationFeeOption: s.MigrationFeeOption.Customizable,
-      migrationFee: { feePercentage: 0, creatorFeePercentage: 0 },
-      migratedPoolFee: { collectFeeMode: s.MigratedCollectFeeMode.QuoteToken, dynamicFee: s.DammV2DynamicFeeMode.Disabled, poolFeeBps: p.migratedFeeBps },
-    },
-    liquidityDistribution: {
-      partnerPermanentLockedLiquidityPercentage: 100, partnerLiquidityPercentage: 0,
-      creatorPermanentLockedLiquidityPercentage: 0, creatorLiquidityPercentage: 0,
-    },
-    lockedVesting: { totalLockedVestingAmount: 0, numberOfVestingPeriod: 0, cliffUnlockAmount: 0, totalVestingDuration: 0, cliffDurationFromMigrationTime: 0 },
-    activationType: s.ActivationType.Timestamp,
-    initialMarketCap: p.startMcapPaxg,
-    migrationMarketCap: p.migrateMcapPaxg,
-  });
+// The fee we ask for and the fee Pump.fun will actually store for this quote.
+async function feePlan(online, resolved) {
+  const want = config.launchDefaults.creatorFeeBps;
+  const global = await online.fetchGlobal();
+  const max = Number(global.maxConfigurableCreatorFeeBps?.toString?.() ?? 0);
+  const configurable = !!global.creatorFeeConfigurable;
+  const viaQuoteControl = resolved && String(resolved.source).toLowerCase().includes('quote');
+  if (configurable && viaQuoteControl && max > 0) {
+    const bps = Math.min(want, max);
+    return { bps, configurable, max, viaQuoteControl, note: bps < want ? `Pump.fun caps custom creator fees at ${max / 100}%` : null };
+  }
+  return { bps: 0, configurable, max, viaQuoteControl, note: 'Custom creator fee not available for this pair right now; Pump.fun\'s standard creator rate applies' };
 }
 
-// Everything the launch depends on, as one report. Never throws: failures become entries.
 async function preflight() {
   const chain = require('./chain');
   const out = { ready: false, problems: [], checks: {} };
@@ -47,47 +32,37 @@ async function preflight() {
   try { conn = chain.conn(); out.checks.rpc = { ok: true, slot: await conn.getSlot() }; }
   catch (e) { out.checks.rpc = { ok: false, error: e.message }; problem('RPC unreachable'); return out; }
 
-  // The keeper snapshots holders with getProgramAccounts; the free public RPC refuses that.
   try {
     await conn.getProgramAccounts(TOKEN_2022_PROGRAM_ID, { filters: [{ dataSize: 1 }], dataSlice: { offset: 0, length: 0 } });
     out.checks.rpc.holderScans = true;
-  } catch (e) {
+  } catch {
     out.checks.rpc.holderScans = false;
     problem('RPC_URL does not allow holder scans (getProgramAccounts). Use a Helius mainnet URL.');
   }
 
-  let paxg;
+  const { OnlinePumpSdk } = pump();
+  const online = new OnlinePumpSdk(conn);
+  let resolved = null;
   try {
-    paxg = await chain.mintInfo(config.paxgMint);
-    out.checks.paxg = { mint: config.paxgMint, official: config.paxgMint === config.OFFICIAL_PAXG_MINT, decimals: paxg.decimals,
-      program: paxg.programId.equals(TOKEN_2022_PROGRAM_ID) ? 'Token-2022' : 'SPL', extensions: paxg.extensions };
-  } catch (e) { out.checks.paxg = { error: e.message }; problem('PAXG mint not readable'); }
-
-  if (paxg) {
-    const client = new (sdk().DynamicBondingCurveClient)(conn, 'confirmed');
-    const dbc = await client.state.getTokenBadge(config.paxgMint).catch(() => null);
-    const [dammPda] = PublicKey.findProgramAddressSync([Buffer.from('token_badge'), paxg.mint.toBuffer()], DAMM_V2);
-    const damm = !!(await conn.getAccountInfo(dammPda).catch(() => null));
-    const needs = paxg.extensions.some((e) => !['MetadataPointer', 'TokenMetadata', 'TransferFeeConfig'].includes(e));
-    out.checks.badges = { needed: needs, dbc: !!dbc, damm };
-    if (needs && !dbc) problem('Meteora has not issued the bonding-curve (DBC) token badge for PAXG yet');
-    if (needs && !damm) problem('Meteora has not issued the DAMM v2 token badge for PAXG yet');
+    resolved = await online.resolveQuoteMint(new PublicKey(config.paxgMint));
+    out.checks.pair = { mint: config.paxgMint, official: config.paxgMint === config.OFFICIAL_PAXG_MINT, supported: true,
+      source: String(resolved.source), decimals: resolved.decimals,
+      program: resolved.quoteTokenProgram?.equals?.(TOKEN_2022_PROGRAM_ID) ? 'Token-2022' : 'SPL' };
+  } catch (e) {
+    out.checks.pair = { mint: config.paxgMint, supported: false, error: e.message };
+    problem('Pump.fun does not currently accept PAXG as a pair');
   }
+
+  try { out.checks.fee = await feePlan(online, resolved); }
+  catch (e) { out.checks.fee = { error: e.message }; }
 
   try {
     const kp = chain.treasury();
     const sol = (await conn.getBalance(kp.publicKey)) / LAMPORTS_PER_SOL;
-    const paxgBal = paxg ? Number(await chain.paxgBalance(kp.publicKey)) / 10 ** paxg.decimals : 0;
-    out.checks.treasury = { address: kp.publicKey.toBase58(), sol, paxg: paxgBal };
+    out.checks.treasury = { address: kp.publicKey.toBase58(), sol };
     if (sol < MIN_SOL_TO_LAUNCH) problem(`Treasury needs at least ${MIN_SOL_TO_LAUNCH} SOL (has ${sol.toFixed(4)})`);
   } catch (e) { out.checks.treasury = { error: e.message }; problem(e.message); }
 
-  if (paxg) {
-    try {
-      const c = curve(paxg.decimals);
-      out.checks.curve = { ok: true, ...config.launchDefaults, raiseToGraduatePaxg: Number(c.migrationQuoteThreshold.toString()) / 10 ** paxg.decimals };
-    } catch (e) { out.checks.curve = { ok: false, error: e.message }; problem('Curve settings invalid: ' + e.message); }
-  }
   if (config.tokenMint) problem('Already launched: ' + config.tokenMint);
   out.ready = out.problems.length === 0;
   return out;
@@ -99,31 +74,30 @@ async function launch({ uri, name = config.brand.name, symbol = config.brand.tic
   if (config.tokenMint) throw new Error('Already launched: ' + config.tokenMint);
   const conn = chain.conn();
   const treasury = chain.treasury();
-  const paxg = await chain.mintInfo(config.paxgMint);
-  const s = sdk();
-  const client = new s.DynamicBondingCurveClient(conn, 'confirmed');
-  const params = curve(paxg.decimals);
-  const cfgKp = Keypair.generate();
-  const mintKp = Keypair.generate();
-  const tx = await client.partner.createConfigAndPool({
-    ...params, config: cfgKp.publicKey, feeClaimer: treasury.publicKey, leftoverReceiver: treasury.publicKey,
-    quoteMint: paxg.mint, payer: treasury.publicKey,
-    preCreatePoolParam: { name, symbol, uri, poolCreator: treasury.publicKey, baseMint: mintKp.publicKey },
+  const { OnlinePumpSdk, PUMP_SDK, bondingCurvePda } = pump();
+  const online = new OnlinePumpSdk(conn);
+  const quoteMint = new PublicKey(config.paxgMint);
+  const resolved = await online.resolveQuoteMint(quoteMint);
+  const fee = await feePlan(online, resolved);
+  const mint = Keypair.generate();
+  const ix = await PUMP_SDK.createV2Instruction({
+    mint: mint.publicKey, name, symbol, uri, creator: treasury.publicKey, user: treasury.publicKey,
+    mayhemMode: false, quoteMint, quoteTokenProgram: resolved.quoteTokenProgram,
+    creatorFeeBps: new BN(fee.bps), holderReward: false,
   });
-  const sig = await sendAndConfirmTransaction(conn, tx, [treasury, cfgKp, mintKp], { commitment: 'confirmed' });
-  const pool = await client.state.getPoolByBaseMint(mintKp.publicKey).catch(() => null);
-  const result = { sig, config: cfgKp.publicKey.toBase58(), tokenMint: mintKp.publicKey.toBase58(), dbcPool: pool?.publicKey?.toBase58() || null, uri, launchedAt: Date.now() };
+  const tx = new Transaction().add(
+    ComputeBudgetProgram.setComputeUnitLimit({ units: 400_000 }),
+    ComputeBudgetProgram.setComputeUnitPrice({ microLamports: Number(process.env.PRIORITY_MICROLAMPORTS || 50000) }),
+    ix,
+  );
+  const sig = await sendAndConfirmTransaction(conn, tx, [treasury, mint], { commitment: 'confirmed' });
+  const bc = await online.fetchBondingCurve(mint.publicKey).catch(() => null);
+  const result = {
+    venue: 'pumpfun', sig, tokenMint: mint.publicKey.toBase58(), bondingCurve: bondingCurvePda(mint.publicKey).toBase58(),
+    creatorFeeBps: bc ? Number(bc.creatorFeeBps.toString()) : fee.bps, uri, launchedAt: Date.now(),
+  };
   await runtime.saveLaunch(result);
   return result;
 }
 
-// After launch, fill in the pool address if it wasn't indexed yet when the launch confirmed.
-async function discoverPools() {
-  if (!config.tokenMint || config.dbcPool) return;
-  const chain = require('./chain');
-  const client = new (sdk().DynamicBondingCurveClient)(chain.conn(), 'confirmed');
-  const pool = await client.state.getPoolByBaseMint(new PublicKey(config.tokenMint)).catch(() => null);
-  if (pool) await require('./runtime').saveLaunch({ dbcPool: pool.publicKey.toBase58() });
-}
-
-module.exports = { curve, preflight, launch, discoverPools };
+module.exports = { preflight, launch, feePlan };

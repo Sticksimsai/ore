@@ -18,8 +18,8 @@ const config = {
   rpcUrl: env('RPC_URL', 'https://api.mainnet-beta.solana.com'),
   tokenMint: env('TOKEN_MINT', ''), // the coin holders keep
   paxgMint: env('PAXG_MINT', OFFICIAL_PAXG_MINT),
-  dbcPool: env('DBC_POOL', ''), // Meteora DBC virtual pool (pre-graduation)
-  dammPool: env('DAMM_POOL', ''), // Meteora DAMM v2 pool (post-graduation), found automatically if blank
+  dbcPool: '', // unused since the move to Pump.fun (kept so older saved state still loads)
+  dammPool: '',
   treasurySecret: env('TREASURY_SECRET', ''), // base58 or JSON array; fee claimer + payout wallet
   databaseUrl: env('DATABASE_URL', ''),
   dataFile: env('DATA_FILE', './data/state.json'),
@@ -44,7 +44,8 @@ Object.defineProperty(config, 'mockMode', { get() { return !config.tokenMint; },
 config.env = { tokenMint: !!config.tokenMint, dbcPool: !!config.dbcPool, treasurySecret: !!config.treasurySecret };
 config.launchDefaults = {
   supply: num('TOTAL_SUPPLY', 1_000_000_000),
-  feeBps: num('TRADING_FEE_BPS', 100),
+  creatorFeeBps: num('CREATOR_FEE_BPS', 300), // asked for at launch; Pump.fun caps it
+  feeBps: num('CREATOR_FEE_BPS', 300),
   migratedFeeBps: num('MIGRATED_FEE_BPS', 100),
   startMcapPaxg: num('START_MCAP_PAXG', 1.5),
   migrateMcapPaxg: num('MIGRATE_MCAP_PAXG', 18),
