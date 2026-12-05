@@ -1,0 +1,42 @@
+services:
+  - type: web
+    name: ore
+    runtime: node
+    plan: starter # keep it always-on: the 15-minute keeper runs inside this service
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: BRAND_NAME
+        value: Ore
+      - key: TOKEN_TICKER
+        value: ORE
+      - key: PAXG_MINT
+        value: 5GgRAEmv8ZxF2PR5hY72Qs5x1bnQ6UK2RbTPoqJ3wSwW
+      - key: CYCLE_MINUTES
+        value: "15"
+      - key: KEEPER_IN_PROCESS
+        value: "true"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: ore-db
+          property: connectionString
+      - key: ADMIN_KEY
+        generateValue: true
+      # Set these in the dashboard (never commit them):
+      - key: RPC_URL # Helius mainnet URL
+        sync: false
+      - key: TREASURY_SECRET # fee claimer + payout wallet
+        sync: false
+      - key: TOKEN_MINT # blank = preview mode
+        sync: false
+      - key: DBC_POOL
+        sync: false
+      - key: X_URL
+        sync: false
+
+databases:
+  - name: ore-db
+    plan: basic-256mb

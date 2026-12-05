@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Docs — Ore</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="frame"><div class="frame-in"><main class="page">
+  <span class="label">Documentation</span>
+  <h1>How <span data-brand>Ore</span> <em>works.</em></h1>
+  <p class="sub">Everything the protocol does, in plain terms. If something here and the chain ever disagree, the chain is right.</p>
+
+  <div class="docs">
+    <aside id="toc">
+      <a href="#intro">Introduction</a><a href="#funding">Cycles and funding</a><a href="#split">Pro-rata distribution</a>
+      <a href="#hold">The hold bonus</a><a href="#eligible">Who's eligible</a><a href="#gold">About PAXG</a>
+      <a href="#guarantees">Guarantees</a><a href="#params">Parameters</a><a href="#contracts">Addresses</a>
+    </aside>
+    <article>
+      <h2 id="intro">Introduction</h2>
+      <p><span data-ticker>$ORE</span> is a fixed-supply Solana coin whose trading pair is PAXG, not SOL or USDC. That one choice is the whole design: every trade pays its fee in gold, and the protocol passes that gold to the people holding the coin.</p>
+      <p>The coin launches on a Meteora bonding curve quoted in PAXG. When the curve fills, liquidity moves to a Meteora DAMM v2 pool and is locked permanently. Before and after that move, the protocol's share of trading fees is taken in PAXG only.</p>
+
+      <h2 id="funding">Cycles and funding</h2>
+      <p>A cycle runs every <b data-cycle-min>15</b> minutes, which is <b id="dPerDay">96</b> cycles a day. Each cycle the keeper:</p>
+      <ol>
+        <li>claims any PAXG fees waiting in the pool,</li>
+        <li>reads the treasury's PAXG balance and subtracts what's already owed to holders,</li>
+        <li>treats only what's left as this cycle's gold,</li>
+        <li>reads every holder's balance from chain and splits the gold.</li>
+      </ol>
+      <p>Because only new gold is ever counted, a quiet cycle pays less and a busy one pays more. There are no emissions to smooth it out, and that is deliberate.</p>
+
+      <h2 id="split">Pro-rata distribution</h2>
+      <p>Your share of a cycle is your balance divided by the eligible supply at the moment of the snapshot.</p>
+      <div class="formula">your gold = cycle gold × (your balance ÷ eligible supply) × multiplier</div>
+      <p>In auto mode (the default) the multiplier is 1 and gold is sent to your wallet every cycle. Very small amounts are held back and added to the next cycle until they're worth more than the network cost of sending them: <b id="dMinPay">0.00005</b> PAXG if you already have a PAXG account, <b id="dMinNew">0.0005</b> PAXG if one has to be created for you. Nothing is lost; it just arrives a little later.</p>
+      <p>Splitting your coins across several wallets doesn't change what you earn. The split is linear, so ten wallets with 10% each earn exactly what one wallet with 100% earns.</p>
+
+      <h2 id="hold">The hold bonus</h2>
+      <p>Switch to hold mode on the dashboard and your gold builds up instead of being sent. For each cycle you hold without selling, the bonus grows by <b id="dStep">5%</b>, up to <b id="dCap">30%</b> after <b id="dMax">6</b> cycles (<b id="dMaxMin">90</b> minutes). Claim whenever you like; the bonus is paid on top of what you accrued.</p>
+      <ul>
+        <li>Selling or moving coins out of the wallet restarts the bonus count. Your accrued gold is kept.</li>
+        <li>Claiming restarts the count too.</li>
+        <li>Switching back to auto sends your accrued gold out with the next cycle, without the bonus.</li>
+      </ul>
+      <p>Bonuses are funded from a reserve. Up to <b id="dRes">15%</b> of each cycle goes into it, but only as much as hold-mode balances actually need; if nobody is in hold mode, every ounce goes to holders. A bonus can never be larger than the reserve that funds it.</p>
+
+      <h2 id="eligible">Who's eligible</h2>
+      <p>Every wallet holding <span data-ticker>$ORE</span> at the snapshot<span id="dMinHold"></span>. Left out automatically: liquidity pools, program-owned vaults (any account whose owner isn't a normal wallet), and the treasury itself. That stops the pool from "earning" its own fees.</p>
+
+      <h2 id="gold">About PAXG</h2>
+      <p>PAXG is issued by Paxos Trust Company. Each token represents one fine troy ounce of a London Good Delivery gold bar held in LBMA-accredited vaults, with monthly attestations published by Paxos. On Solana, PAXG is a native Token-2022 mint issued by Paxos, not a bridged copy.</p>
+      <p>Why that matters for a yield token: what you're paid holds its value on its own. If the coin's price falls, the gold you've already received is still one-to-one claims on vaulted gold. Paxos charges no storage fees on PAXG, and through a verified Paxos account PAXG can be redeemed for USD, unallocated gold, or physical bars (430 PAXG minimum per bar, plus fees).</p>
+      <p>Paxos keeps compliance controls on PAXG (it can freeze or reclaim tokens under its own policies). That applies to PAXG everywhere and is outside this protocol's control.</p>
+      <p>Official Solana mint: <code data-paxg></code></p>
+
+      <h2 id="guarantees">Guarantees</h2>
+      <ul>
+        <li><b>Never more than deposited.</b> A cycle only spends gold that's in the treasury and not already owed.</li>
+        <li><b>Paid once.</b> Every transfer is signed and its signature saved before it's sent, so a restart can check what landed instead of guessing.</li>
+        <li><b>Public by default.</b> The treasury and every payout transaction are visible on chain. See <a href="/verify">Verify</a>.</li>
+      </ul>
+
+      <h2 id="params">Parameters</h2>
+      <table class="params" id="paramTable"></table>
+
+      <h2 id="contracts">Addresses</h2>
+      <table class="params" id="addrTable"></table>
+    </article>
+  </div>
+</main></div></div>
+<script src="/common.js"></script>
+<script>
+(async () => {
+  const c = await boot('/docs');
+  const set = (id, v) => (document.getElementById(id).textContent = v);
+  set('dPerDay', c.cyclesPerDay); set('dMinPay', c.minPayoutPaxg); set('dMinNew', c.minPayoutNewAtaPaxg);
+  set('dStep', Math.round(c.holdBonusStep * 100) + '%'); set('dCap', Math.round(c.holdBonusCap * 100) + '%');
+  set('dMax', c.maxBonusCycles); set('dMaxMin', c.maxBonusCycles * c.cycleMinutes); set('dRes', c.bonusReserveBps / 100 + '%');
+  if (c.minHolding > 0) set('dMinHold', ` with at least ${fmt.num(c.minHolding)} tokens`);
+  const rows = [['Cycle length', c.cycleMinutes + ' min'], ['Cycles per day', c.cyclesPerDay], ['Hold bonus per cycle', '+' + Math.round(c.holdBonusStep * 100) + '%'],
+    ['Hold bonus cap', '+' + Math.round(c.holdBonusCap * 100) + '% (' + c.maxBonusCycles + ' cycles)'], ['Minimum holding', c.minHolding ? fmt.num(c.minHolding) : 'None'],
+    ['Smallest payout', c.minPayoutPaxg + ' PAXG'], ['Smallest payout, new PAXG account', c.minPayoutNewAtaPaxg + ' PAXG'], ['Fee currency', 'PAXG only']];
+  document.getElementById('paramTable').innerHTML = rows.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  const link = (a, kind = 'account') => a ? `<a href="https://solscan.io/${kind}/${a}" target="_blank" rel="noopener">${fmt.short(a)} ↗</a>` : '<span class="muted">at launch</span>';
+  const addrs = [['Coin', link(c.tokenMint, 'token')], ['PAXG (Paxos)', link(c.paxgMint, 'token')], ['Treasury', link(c.treasury)], ['Bonding curve pool', link(c.dbcPool)], ['DAMM v2 pool', link(c.dammPool)]];
+  document.getElementById('addrTable').innerHTML = addrs.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
+  // highlight current section
+  const links = [...document.querySelectorAll('#toc a')];
+  const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) links.forEach((l) => l.classList.toggle('on', l.hash === '#' + e.target.id)); }), { rootMargin: '-20% 0px -70% 0px' });
+  document.querySelectorAll('article h2').forEach((h) => io.observe(h));
+})();
+</script>
+</body>
+</html>

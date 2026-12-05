@@ -1,0 +1,31 @@
+{
+  "name": "ore",
+  "version": "1.0.0",
+  "description": "Hold the coin, earn PAXG every 15 minutes (Solana, Meteora, PAXG quote)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "keeper": "node src/keeper.js",
+    "keeper:force": "node src/keeper.js --force",
+    "launch": "node scripts/launch.js",
+    "launch:send": "node scripts/launch.js --send",
+    "test": "node --test test/*.test.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@meteora-ag/cp-amm-sdk": "^1.5.1",
+    "@meteora-ag/dynamic-bonding-curve-sdk": "^2.0.1",
+    "@solana/spl-token": "^0.4.15",
+    "@solana/web3.js": "^1.99.0",
+    "bn.js": "^5.2.5",
+    "bs58": "^6.0.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
+    "tweetnacl": "^1.0.3"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "private": true
+}

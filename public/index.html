@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ore — Real Gold Yield on Solana, Every 15 Minutes</title>
+<meta name="description" content="Hold ORE, earn PAXG every 15 minutes. Every PAXG is one troy ounce of allocated, vaulted gold.">
+<meta property="og:image" content="/img/coin3d.webp">
+<link rel="icon" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="beams" aria-hidden="true">
+    <div class="wash"></div>
+    <i style="left:14%;animation-delay:-1s"></i><i style="left:23%;animation-delay:-3s;height:70%"></i><i style="left:31%;animation-delay:-2s"></i>
+    <i style="left:39%;animation-delay:-4.5s;height:60%"></i><i style="left:61%;animation-delay:-1.5s;height:65%"></i><i style="left:69%;animation-delay:-3.5s"></i>
+    <i style="left:77%;animation-delay:-.5s;height:72%"></i><i style="left:86%;animation-delay:-2.5s"></i>
+  </div>
+  <div class="wrap">
+    <span class="badge fade d1"><i>★</i>Gold yield on Solana</span>
+    <h1 class="fade d2">Real gold, paid to holders<br><em>every 15 minutes</em></h1>
+    <p class="lede fade d3">Ore trades against PAXG, so every trade pays its fee in gold. That gold is split between ORE holders 96 times a day — each PAXG backed 1:1 by a troy ounce in the vault.</p>
+    <div class="cta-row fade d4">
+      <a class="btn yellow" href="/dashboard"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5 9.8 6.2 14.5 8 9.8 9.8 8 14.5 6.2 9.8 1.5 8 6.2 6.2Z"/></svg>Start earning</a>
+      <a class="btn" href="#why">Explore features <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 11 11 5M6 5h5v5"/></svg></a>
+    </div>
+    <div class="hero-meta fade d4">
+      <span class="ca" id="caBox" hidden>ORE CA <b id="ca"></b><button id="caCopy">Copy</button></span>
+      <button class="chip-btn" id="addPaxg">Can't see your gold? Add PAXG</button>
+      <span id="previewTag"></span>
+    </div>
+  </div>
+
+  <div class="appwin-wrap fade d4">
+    <img class="coin3d a" src="/img/coin3d.webp" alt="">
+    <img class="coin3d b" src="/img/coin3d.webp" alt="">
+    <div class="appwin">
+      <div class="bar">
+        <div class="brand"><span class="logo"><span class="mk"><svg viewBox="0 0 16 16"><path d="M3 12 7.2 5.5 9.5 9 11 7l2 5Z" fill="#191400"/></svg></span></span>Ore</div>
+        <div class="kv"><span>ORE / PAXG</span><b>Solana</b></div>
+        <div class="kv"><span>Gold reserve</span><b><span id="wRes">—</span> PAXG</b></div>
+        <div class="kv hide-sm"><span>Distributed</span><b><span id="wDist">—</span> PAXG</b></div>
+        <div class="kv hide-sm"><span>Gold price</span><b id="wPx">—</b></div>
+        <div class="who"><span class="av">7xKp…3Fa2</span></div>
+      </div>
+      <div class="body">
+        <div class="col">
+          <div class="ttl">Your gold <span class="pill ok">Live</span></div>
+          <div class="big"><span id="wGold">0.0124</span> <span class="muted" style="font-size:14px;font-weight:500">PAXG</span></div>
+          <div class="muted" style="font-size:12px" id="wGoldUsd">&nbsp;</div>
+          <div class="seg2"><button class="on" data-m="auto">Auto</button><button data-m="hold">Hold 1.3×</button></div>
+          <div class="row2"><span>Balance</span><span>500,000 ORE</span></div>
+          <div class="row2"><span>Pool share</span><span id="wShare">—</span></div>
+          <div class="row2"><span>Per cycle</span><span class="gold" id="wPer">—</span></div>
+          <div class="row2"><span>Multiplier</span><span id="wMult">1.00×</span></div>
+          <a class="btn yellow" href="/dashboard" style="width:100%;justify-content:center;margin-top:14px;padding:10px">Claim gold</a>
+        </div>
+        <div class="col">
+          <div class="ttl"><span>Gold distributed per cycle <b class="gold" id="wLast" style="margin-left:6px"></b></span>
+            <span class="chart-tabs" id="tabs"><span data-n="8">2H</span><span data-n="24" class="on">6H</span><span data-n="96">24H</span></span></div>
+          <div class="chart" id="heroChart"></div>
+        </div>
+        <div class="col side">
+          <div class="ttl">Next distribution</div>
+          <div class="ring-wrap"><svg viewBox="0 0 140 140"><circle class="bg" cx="70" cy="70" r="60"/><circle class="fg" id="ring" cx="70" cy="70" r="60" stroke-dashoffset="377"/></svg>
+            <div class="c"><b id="cd">--:--</b><span>cycle <span id="cyc">—</span></span></div></div>
+          <div class="ttl" style="margin-top:4px">Recent payouts</div>
+          <div id="pays"></div>
+        </div>
+      </div>
+    </div>
+    <div class="fog"></div>
+  </div>
+</header>
+
+<div class="strip reveal">
+  <p>Built on infrastructure trusted across Solana</p>
+  <div class="names"><span>Solana</span><span>Paxos PAXG</span><span>Meteora</span><span>Helius</span><span>Jupiter</span></div>
+</div>
+
+<section id="why"><div class="wrap">
+  <div class="head-c reveal"><span class="label">Why Ore</span><h2>Why hold <em>Ore?</em></h2><p>Built for holders who want yield they can actually hold — gold, not more of the same token.</p></div>
+  <div class="why">
+    <div class="stack stagger">
+      <div class="card"><div class="hd"><h3>Real-time gold tracking</h3><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div></div><p>Watch every cycle land: reserve, payouts and your share update live on-chain.</p></div>
+      <div class="card"><div class="hd"><h3>Paid in real gold</h3><div class="ic"><svg viewBox="0 0 24 24"><path d="M3 18h18l-3-7H6Z"/><path d="M7.5 11 9 7h6l1.5 4"/></svg></div></div><p>Yield arrives as PAXG — every token backed by one troy ounce of allocated gold.</p></div>
+    </div>
+    <div class="card gauge-card reveal">
+      <h3>Hold multiplier</h3>
+      <p style="margin-top:4px">Hold mode adds +5% per cycle, up to 1.3×</p>
+      <div class="gauge">
+        <svg viewBox="0 0 300 175">
+          <path d="M30 150 A120 120 0 0 1 270 150" fill="none" stroke="rgba(25,20,0,.15)" stroke-width="22" stroke-linecap="round"/>
+          <path id="gArc" d="M30 150 A120 120 0 0 1 270 150" fill="none" stroke="#191400" stroke-width="22" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" style="transition:stroke-dashoffset 1.2s cubic-bezier(.3,1.2,.4,1)"/>
+          <text class="lbl" x="22" y="172">1.00×</text><text class="lbl" x="134" y="18">1.15×</text><text class="lbl" x="252" y="172">1.30×</text>
+          <g class="needle" id="needle" style="transform:rotate(-90deg)"><path d="M150 150 L146 62 L150 54 L154 62 Z" fill="#191400"/></g>
+          <circle cx="150" cy="150" r="11" fill="#191400"/><circle cx="150" cy="150" r="4" fill="#ffd21f"/>
+        </svg>
+        <div class="readout" id="gRead">1.00×</div>
+        <div style="font-size:12.5px;color:rgba(25,20,0,.7)" id="gSub">Auto mode · paid every cycle</div>
+      </div>
+      <div class="gauge-btns" id="gBtns"></div>
+    </div>
+    <div class="stack stagger">
+      <div class="card"><div class="hd"><h3>No emissions</h3><div class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M6 18 18 6"/></svg></div></div><p>Rewards come from trading fees paid in PAXG — not printed tokens. Fixed supply forever.</p></div>
+      <div class="card"><div class="hd"><h3>96 cycles a day</h3><div class="ic"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7Z"/></svg></div></div><p>Fifteen-minute distributions. No epochs, no week-long wait for your first payout.</p></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="features"><div class="wrap">
+  <div class="head-c reveal"><span class="label">Features</span><h2>Features built for <em>gold holders</em></h2><p>Everything you need to track, verify and grow the gold your ORE earns.</p></div>
+  <div class="bento">
+    <div class="card reveal"><div class="hd"><div><h3>Total gold distributed</h3><p>Cumulative PAXG paid to holders, cycle by cycle.</p></div><span class="pill ok">Live</span></div>
+      <div class="chart mini-chart" id="cumChart"></div></div>
+    <div class="card glow-card reveal"><div class="spot"></div>
+      <div class="eq-pill"><span class="tk">PAXG</span>=<span class="tk oz">1 oz</span></div>
+      <h3>One token, one ounce.</h3><p>Every PAXG is backed by a fine troy ounce of London Good Delivery gold held by Paxos Trust Company.</p></div>
+  </div>
+  <div class="bento-2">
+    <div class="card reveal">
+      <div class="bigword">Hold mode</div>
+      <div class="list">
+        <div><span class="d r"></span>Auto mode<span>paid every cycle · 1.00×</span></div>
+        <div><span class="d r"></span>Sell or claim<span>bonus count restarts</span></div>
+        <div><span class="d g"></span>Hold 3 cycles<span>45 min · 1.15×</span></div>
+        <div><span class="d g"></span>Hold 6 cycles<span>90 min · 1.30×</span></div>
+      </div>
+      <h3 style="margin-top:18px">Auto vs hold, your call</h3><p>Take gold every 15 minutes, or let it stack for a bigger payout.</p>
+    </div>
+    <div class="card reveal"><div class="hd"><div><h3>Gold in vs gold paid</h3><p>Fees collected each cycle (grey) against gold delivered to holders (yellow). Nothing is paid that wasn't earned.</p></div><a class="btn" href="/verify" style="padding:8px 14px;font-size:13px">Verify</a></div>
+      <div class="chart mini-chart" id="barChart"></div></div>
+  </div>
+</div></section>
+
+<section id="gold"><div class="wrap">
+  <div class="head-c reveal"><span class="label">The 1:1 gold standard</span><h2>The principles behind <em>PAXG</em></h2><p>Most "yield" is paid in the project's own token. Ore pays in an asset backed one-to-one by gold in a vault — so what you earn keeps its value whatever the coin does.</p></div>
+  <div class="principles stagger">
+    <div class="principle"><div class="ic solid"><svg viewBox="0 0 24 24"><path d="M3 18h18l-3-7H6Z"/></svg></div><h4>1 token = 1 troy ounce</h4><p>Each PAXG is a claim on one fine troy ounce of a London Good Delivery bar — not a price feed or derivative.</p></div>
+    <div class="principle"><div class="ic solid"><svg viewBox="0 0 24 24"><path d="M12 3 4 7v5c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V7Z"/></svg></div><h4>Regulated issuer</h4><p>PAXG is issued under OCC oversight by Paxos, which publishes monthly attestation reports on the gold.</p></div>
+    <div class="principle"><div class="ic solid"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg></div><h4>Redeemable</h4><p>Through a verified Paxos account, redeem for USD, unallocated gold, or physical bars from 430 PAXG plus fees.</p></div>
+    <div class="principle"><div class="ic solid"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M6 18 18 6"/></svg></div><h4>No storage fees</h4><p>Paxos charges no storage fees on PAXG. Gold ETFs typically charge 0.19–0.40% a year.</p></div>
+    <div class="principle"><div class="ic solid"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 10h14M7 17h10"/></svg></div><h4>Fractional</h4><p>No need for a whole ounce. Every cycle pays your exact slice, down to tiny fractions.</p></div>
+    <div class="principle"><div class="ic solid"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7Z"/></svg></div><h4>Native on Solana</h4><p>Paid in Paxos's own Token-2022 PAXG on Solana — the issuer's mint, not a bridged copy.</p></div>
+  </div>
+  <div class="compare reveal">
+    <table>
+      <thead><tr><th></th><th class="us">Ore payouts</th><th>Gold ETF</th><th class="hide-sm">Typical reward token</th></tr></thead>
+      <tbody>
+        <tr><td>Paid in</td><td class="us">PAXG (gold)</td><td>—</td><td class="hide-sm">The project's own token</td></tr>
+        <tr><td>Backing</td><td class="us">1 oz allocated gold per token</td><td>Gold held by the fund</td><td class="hide-sm">None</td></tr>
+        <tr><td>Storage fee</td><td class="us">None</td><td>0.19–0.40% a year</td><td class="hide-sm">—</td></tr>
+        <tr><td>Settlement</td><td class="us">Seconds, on Solana</td><td>T+2 days</td><td class="hide-sm">Seconds</td></tr>
+        <tr><td>How often</td><td class="us">Every 15 minutes</td><td>No yield</td><td class="hide-sm">Varies</td></tr>
+      </tbody>
+    </table>
+    <div class="src">PAXG figures from Paxos's product and fee pages. Redemption runs through Paxos under its own account and fee rules.</div>
+  </div>
+</div></section>
+
+<section id="how"><div class="wrap">
+  <div class="how">
+    <div class="card ready reveal">
+      <h3>Ready to get started?</h3><p>Buy ORE, hold through a cycle, and gold starts landing in your wallet.</p>
+      <img src="/img/coin3d.webp" alt="">
+      <a class="btn yellow" href="/dashboard" style="justify-content:center">Start today</a>
+    </div>
+    <div>
+      <span class="label reveal">How it works</span>
+      <h2 class="reveal" style="font-size:clamp(36px,4vw,52px);line-height:1.05;margin-bottom:10px">How every <em>cycle</em> works</h2>
+      <p class="muted reveal" style="margin:0 0 22px">From a trade to gold in your wallet, every 15 minutes. The step running now is highlighted.</p>
+      <div class="steps stagger" id="steps">
+        <div class="step"><div class="n">1</div><div><h4>Trades pay in gold</h4><p>Every ORE buy and sell pays its fee in PAXG.</p></div><span class="st"></span></div>
+        <div class="step"><div class="n">2</div><div><h4>Treasury collects</h4><p>The keeper claims fees from the Meteora pool. Only new gold counts.</p></div><span class="st"></span></div>
+        <div class="step"><div class="n">3</div><div><h4>Holders are counted</h4><p>Every balance is read from chain. Pools and the treasury are excluded.</p></div><span class="st"></span></div>
+        <div class="step"><div class="n">4</div><div><h4>Gold lands</h4><p>Your share goes to your wallet, or into hold mode for the bonus.</p></div><span class="st"></span></div>
+      </div>
+    </div>
+  </div>
+</div></section>
+
+<section id="calc"><div class="wrap">
+  <div class="head-l reveal"><div><span class="label">Earnings calculator</span><h2>Estimate your <em>gold</em></h2><p>Uses the latest cycle's real numbers.</p></div></div>
+  <div class="calc">
+    <div class="card reveal">
+      <div class="k2">Your holdings</div><div class="holdv" id="hv">500,000 ORE</div>
+      <input type="range" id="hs" min="0" max="50000000" step="10000" value="500000">
+      <div class="typed"><span class="k2">Or type exact amount</span><input id="ht" inputmode="numeric" value="500000"><span class="fine" style="margin:0">Slider capped at 5% of supply</span></div>
+      <div class="k2">Cycles held in hold mode</div>
+      <div class="cyc-btns" id="cycBtns"></div>
+      <div class="mini">
+        <div><div class="k2">Multiplier</div><div class="v gold" id="mM">1.00×</div></div>
+        <div><div class="k2">Bonus</div><div class="v" id="mB">+0%</div></div>
+        <div><div class="k2">Hold time</div><div class="v" id="mT">0 min</div></div>
+      </div>
+    </div>
+    <div class="card reveal">
+      <div class="k2">Your estimate</div>
+      <div class="share-big"><div class="k2">Pool share</div><div class="v" id="ps">0.000%</div><div class="fine" style="margin:2px 0 0">your balance ÷ eligible supply (<span id="elig">—</span> ORE)</div></div>
+      <ul class="est">
+        <li><span>Per cycle</span><span><b id="e1">—</b><i id="u1"></i></span></li>
+        <li><span>Per hour</span><span><b id="e2">—</b><i id="u2"></i></span></li>
+        <li><span>Per day</span><span><b id="e3">—</b><i id="u3"></i></span></li>
+        <li><span>Per month</span><span><b id="e4">—</b><i id="u4"></i></span></li>
+        <li><span>Per year</span><span><b id="e5">—</b><i id="u5"></i></span></li>
+      </ul>
+      <p class="fine">Illustration, not a projection: assumes fee volume, eligible supply and gold price stay where they are.</p>
+    </div>
+  </div>
+  <div class="card formula-box reveal"><div class="k2">Formula</div><div class="f">(gold per cycle × 96) × (your balance ÷ eligible supply) × <b class="gold" id="fm">1.00×</b></div></div>
+</div></section>
+
+<section id="feed"><div class="wrap">
+  <div class="head-l reveal"><div><span class="label">Live distributions</span><h2>Every cycle, <em>on the record</em></h2></div><a class="btn" href="/verify">Full payout feed</a></div>
+  <div class="feed reveal"><table><thead><tr><th>Cycle</th><th>When</th><th>Gold in</th><th class="hide-sm">Paid out</th><th class="hide-sm">Wallets</th><th>Status</th></tr></thead><tbody id="feedBody"></tbody></table></div>
+</div></section>
+
+<div class="closing reveal">
+  <h2>Start earning <em>gold</em></h2>
+  <p>Open the dashboard, check the live cycle, and watch PAXG arrive.</p>
+  <div class="cta-row"><a class="btn yellow" href="/dashboard">Open dashboard</a><a class="btn" href="/docs">Read the docs</a></div>
+</div>
+
+<script src="/common.js"></script>
+<script src="/motion.js"></script>
+<script src="/charts.js"></script>
+<script>
+(async () => {
+  const cfg = await boot('/');
+  const el = (id) => document.getElementById(id);
+  if (cfg.tokenMint) { el('ca').textContent = cfg.tokenMint.slice(0, 6) + '…' + cfg.tokenMint.slice(-6); el('caBox').hidden = false; el('caCopy').onclick = () => copy(cfg.tokenMint, 'Contract address copied'); }
+  el('addPaxg').onclick = () => copy(cfg.paxgMint, 'PAXG mint copied — paste it into your wallet’s token search');
+
+  let stats, cycles = [], range = 24, n = 0;
+  const DEMO_BAL = 500000;
+
+  async function load() {
+    [stats, { cycles }] = await Promise.all([api('/api/stats'), api('/api/cycles?limit=96')]);
+    el('previewTag').innerHTML = stats.preview ? '<span class="preview-tag">Preview data</span>' : '';
+    Motion.countTo(el('wRes'), stats.treasuryPaxg, 4);
+    Motion.countTo(el('wDist'), stats.distributed, 3);
+    el('wPx').textContent = stats.paxgUsd ? fmt.usd(stats.paxgUsd) + ' / oz' : '—';
+    el('cyc').textContent = '#' + ((stats.lastCycle?.id || 0) + 1);
+    el('elig').textContent = stats.eligibleSupply ? fmt.compact(stats.eligibleSupply) : '—';
+    drawHero(); drawBento(); mock(); calc(); pays(); feed();
+  }
+
+  function series(list) { return list.slice().reverse().map((c) => ({ x: new Date(c.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), y: c.toHolders })); }
+  function drawHero() {
+    if (!cycles.length) return;
+    const s = series(cycles.slice(0, range));
+    Charts.area(el('heroChart'), s, { fmtY: (v) => v.toFixed(4), tipFmt: (v, p) => `${v.toFixed(5)} PAXG · ${p.x}` });
+    el('wLast').textContent = '+' + fmt.gold(cycles[0].toHolders, 5);
+  }
+  function drawBento() {
+    if (!cycles.length) return;
+    let acc = (stats.distributed || 0) - cycles.reduce((a, c) => a + c.distributed, 0);
+    const cum = cycles.slice().reverse().map((c) => ({ x: new Date(c.at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), y: (acc += c.distributed) }));
+    Charts.area(el('cumChart'), cum, { fmtY: (v) => v.toFixed(2), tipFmt: (v) => `${v.toFixed(4)} PAXG`, gridLines: 3 });
+    Charts.bars(el('barChart'), cycles.slice(0, 28).reverse().map((c) => ({ a: c.funded, b: c.distributed })));
+  }
+  document.querySelectorAll('#tabs span').forEach((t) => t.onclick = () => { document.querySelectorAll('#tabs span').forEach((x) => x.classList.toggle('on', x === t)); range = +t.dataset.n; drawHero(); });
+  addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(() => { drawHero(); drawBento(); }, 200); });
+
+  // hero window "your gold" demo
+  let mode = 'auto';
+  document.querySelectorAll('.seg2 button').forEach((b) => b.onclick = () => { mode = b.dataset.m; document.querySelectorAll('.seg2 button').forEach((x) => x.classList.toggle('on', x === b)); mock(); });
+  function mock() {
+    const elig = stats?.eligibleSupply || 8e8, share = DEMO_BAL / (elig + DEMO_BAL), mult = mode === 'hold' ? 1.3 : 1;
+    const per = (stats?.lastCycle?.toHolders || 0) * share * mult;
+    el('wShare').textContent = fmt.pct(share, 3); el('wPer').textContent = '+' + fmt.gold(per, 7); el('wMult').textContent = mult.toFixed(2) + '×';
+    if (stats?.paxgUsd) el('wGoldUsd').textContent = '≈ ' + fmt.usd(0.0124 * stats.paxgUsd);
+  }
+  async function pays() {
+    const { items } = await api('/api/feed');
+    el('pays').innerHTML = items.slice(0, 5).map((f) => `<div class="pay"><span class="w"><i></i>${fmt.short(f.wallet)}</span><b>+${fmt.gold(f.amount, 6)}</b></div>`).join('') || '<p class="muted" style="font-size:12px">Payouts appear after launch.</p>';
+  }
+
+  // gauge
+  el('gBtns').innerHTML = Array.from({ length: 7 }, (_, i) => `<button data-i="${i}">${i}</button>`).join('');
+  let auto = true;
+  function gauge(i) {
+    const m = 1 + Math.min(i * cfg.holdBonusStep, cfg.holdBonusCap), f = (m - 1) / cfg.holdBonusCap;
+    el('needle').style.transform = `rotate(${-90 + f * 180}deg)`; el('gArc').style.strokeDashoffset = 100 - f * 100;
+    el('gRead').textContent = m.toFixed(2) + '×';
+    el('gSub').textContent = i ? `Held ${i} cycle${i > 1 ? 's' : ''} · ${i * cfg.cycleMinutes} min` : 'Auto mode · paid every cycle';
+    document.querySelectorAll('#gBtns button').forEach((b) => b.classList.toggle('on', +b.dataset.i === i));
+  }
+  el('gBtns').onclick = (e) => { if (e.target.dataset.i) { auto = false; gauge(+e.target.dataset.i); } };
+  let gi = 0; gauge(0);
+  new IntersectionObserver((es) => es.forEach((x) => { if (x.isIntersecting && auto) { const t = setInterval(() => { if (!auto) return clearInterval(t); gi = (gi + 1) % 7; gauge(gi); }, 1400); } }), { threshold: .4 }).observe(document.querySelector('.gauge-card'));
+
+  // countdown, ring, steps
+  const steps = document.querySelectorAll('.step');
+  setInterval(() => {
+    if (!stats) return;
+    const left = stats.nextAt - Date.now(), total = cfg.cycleMinutes * 60000;
+    el('cd').textContent = fmt.clock(left);
+    el('ring').style.strokeDashoffset = (377 * Math.max(0, left) / total).toFixed(1);
+    const stage = left < 20000 ? 3 : left < 60000 ? 2 : left < 120000 ? 1 : 0;
+    steps.forEach((s, i) => { s.classList.toggle('active', i === stage); s.classList.toggle('done', i < stage); s.querySelector('.st').textContent = i === stage ? 'Running' : i < stage ? 'Done' : 'Queued'; });
+    if (Date.now() > stats.nextAt + 20000) load();
+  }, 1000);
+
+  // calculator
+  el('cycBtns').innerHTML = Array.from({ length: 7 }, (_, i) => `<button data-i="${i}">${i}</button>`).join('');
+  el('cycBtns').onclick = (e) => { if (e.target.dataset.i) { n = +e.target.dataset.i; calc(); } };
+  const num = (v) => Number(String(v).replace(/[^0-9.]/g, '')) || 0;
+  el('hs').oninput = () => { el('ht').value = el('hs').value; calc(); };
+  el('ht').oninput = () => { el('hs').value = Math.min(num(el('ht').value), +el('hs').max); calc(); };
+  function calc() {
+    const hold = num(el('ht').value), mult = 1 + Math.min(n * cfg.holdBonusStep, cfg.holdBonusCap);
+    el('hs').style.setProperty('--p', (el('hs').value / el('hs').max * 100) + '%');
+    document.querySelectorAll('#cycBtns button').forEach((b) => b.classList.toggle('on', +b.dataset.i === n));
+    el('hv').textContent = fmt.num(hold) + ' ORE';
+    el('mM').textContent = mult.toFixed(2) + '×'; el('fm').textContent = mult.toFixed(2) + '×';
+    el('mB').textContent = '+' + Math.round((mult - 1) * 100) + '%'; el('mT').textContent = n * cfg.cycleMinutes + ' min';
+    const elig = stats?.eligibleSupply || 0, share = hold > 0 ? hold / (elig + hold) : 0;
+    el('ps').textContent = fmt.pct(share, 3);
+    const per = (stats?.lastCycle?.toHolders || 0) * share * mult, px = stats?.paxgUsd;
+    [[1, per], [2, per * 60 / cfg.cycleMinutes], [3, per * cfg.cyclesPerDay], [4, per * cfg.cyclesPerDay * 30], [5, per * cfg.cyclesPerDay * 365]].forEach(([i, v]) => {
+      el('e' + i).textContent = per ? fmt.gold(v, 7) + ' PAXG' : '—';
+      el('u' + i).textContent = per && px ? fmt.usd(v * px) : '';
+    });
+  }
+
+  function feed() {
+    el('feedBody').innerHTML = cycles.slice(0, 6).map((c) => `<tr><td>#${c.id}</td><td class="muted">${fmt.ago(c.at)}</td><td class="gold">${fmt.gold(c.funded, 6)}</td>
+      <td class="hide-sm">${fmt.gold(c.distributed, 6)}</td><td class="hide-sm">${fmt.num(c.payoutCount)}</td>
+      <td><span class="pill ${c.status === 'done' ? 'ok' : ''}">${c.status === 'done' ? 'Settled' : 'Sending'}</span></td></tr>`).join('')
+      || '<tr><td colspan="6" class="muted">The first cycle runs at launch.</td></tr>';
+  }
+  await load();
+  setInterval(pays, 30000);
+})();
+</script>
+</body>
+</html>
