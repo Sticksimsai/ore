@@ -458,7 +458,7 @@ footer .tok code { color: var(--y); }
 .pc-wide { grid-column: 2 / span 2; min-height: 0; }
 .pc-wide .pc-top { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; margin-bottom: 16px; }
 .pc-wide .pc-stat { font-size: 22px; }
-.pcard-f img { width: 66%; }
+
 .pw-body { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
 .pw-body > div { flex: 1 1 260px; }
 .mint { display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, .03); border-radius: 12px; padding: 9px 12px; color: var(--muted); cursor: pointer; font: 500 12px var(--sans); max-width: 100%; transition: border-color .2s; }
@@ -511,3 +511,23 @@ footer .tok code { color: var(--y); }
   .vs { grid-template-columns: 88px 1fr 1fr; font-size: 12.5px; }
   .vs-c { font-size: 12.5px; gap: 7px; }
 }
+
+
+/* ======================= v8: code-driven glisten on the bar ======================= */
+.shine-bar { position: relative; width: 62%; margin: auto auto 10px; animation: floaty 7s ease-in-out infinite; filter: drop-shadow(0 26px 40px rgba(0, 0, 0, .75)) drop-shadow(0 0 36px rgba(255, 200, 0, .28)); --m: url('/img/ore-bar.webp?v=4'); }
+.shine-bar.small { width: 54%; margin: 10px auto 8px; }
+.shine-bar img { display: block; width: 100%; }
+.shine-bar .sweep { position: absolute; inset: 0; pointer-events: none; -webkit-mask: var(--m) center / 100% 100% no-repeat; mask: var(--m) center / 100% 100% no-repeat; overflow: hidden; }
+.shine-bar .sweep::before { content: ''; position: absolute; top: -50%; left: -120%; width: 70%; height: 200%; transform: rotate(25deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 250, 220, .08) 30%, rgba(255, 252, 230, .6) 50%, rgba(255, 250, 220, .08) 70%, transparent); mix-blend-mode: screen; animation: barsweep 5.5s cubic-bezier(.4, 0, .2, 1) infinite; }
+@keyframes barsweep { 0% { left: -120%; } 55%, 100% { left: 160%; } }
+.spark { position: absolute; width: 22px; height: 22px; pointer-events: none; opacity: 0; animation: twinkle 3.2s ease-in-out infinite;
+  background: radial-gradient(circle, #fff 0 8%, rgba(255, 240, 190, .9) 14%, transparent 42%), linear-gradient(0deg, transparent 46%, rgba(255, 246, 210, .95) 50%, transparent 54%), linear-gradient(90deg, transparent 46%, rgba(255, 246, 210, .95) 50%, transparent 54%); }
+.spark.s1 { top: 1%; left: 4%; animation-delay: .4s; }
+.spark.s2 { top: 1.5%; right: 3%; animation-delay: 1.6s; }
+.spark.s3 { bottom: 1.5%; right: 4%; animation-delay: 2.5s; }
+@keyframes twinkle { 0%, 100% { opacity: 0; transform: scale(.4) rotate(0); } 45% { opacity: 1; transform: scale(1.15) rotate(45deg); } 60% { opacity: .6; transform: scale(.9) rotate(60deg); } }
+.ready .shine-bar { width: 40%; margin: 26px auto 22px; }
+@keyframes floaty { 50% { transform: translateY(-10px); } }
+@media (prefers-reduced-motion: reduce) { .shine-bar .sweep::before, .spark { animation: none; } }
+.pcard-f .shine-bar img { width: 100%; margin: 0; animation: none; filter: none; }
