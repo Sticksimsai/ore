@@ -39,7 +39,17 @@ const config = {
   excludeWallets: list('EXCLUDE_WALLETS'),
 };
 
-config.mockMode = !config.tokenMint;
+// Before launch there's no coin: the site shows real (empty) state and the keeper idles.
+Object.defineProperty(config, 'mockMode', { get() { return !config.tokenMint; }, enumerable: true });
+config.env = { tokenMint: !!config.tokenMint, dbcPool: !!config.dbcPool, treasurySecret: !!config.treasurySecret };
+config.launchDefaults = {
+  supply: num('TOTAL_SUPPLY', 1_000_000_000),
+  feeBps: num('TRADING_FEE_BPS', 100),
+  migratedFeeBps: num('MIGRATED_FEE_BPS', 100),
+  startMcapPaxg: num('START_MCAP_PAXG', 1.5),
+  migrateMcapPaxg: num('MIGRATE_MCAP_PAXG', 18),
+  description: env('TOKEN_DESCRIPTION', 'Hold ORE, earn PAXG — real gold — every 15 minutes. Every trade pays its fee in gold, split between holders.'),
+};
 config.cycleMs = config.cycleMinutes * 60 * 1000;
 config.cyclesPerDay = Math.round((24 * 60) / config.cycleMinutes);
 config.maxBonusCycles = Math.round(config.holdBonusCap / config.holdBonusStep);

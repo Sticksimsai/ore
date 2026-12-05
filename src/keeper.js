@@ -160,19 +160,38 @@ async function claim(wallet) {
   return { ...res, amount: quote.total.toString(), bonus: quote.bonus.toString() };
 }
 
+async function recordRun(result, error) {
+  await store.update((s) => {
+    s.keeper = { ...(s.keeper || {}), lastRunAt: Date.now(), lastResult: result || null, lastError: error || null,
+      ...(error ? {} : { lastOkAt: Date.now() }) };
+  }).catch(() => {});
+}
+
+// Always ticking: before launch each tick is a no-op, so a launch from /admin starts payouts
+// at the next 15-minute boundary without a redeploy.
 function startScheduler() {
-  if (config.mockMode || !config.runKeeperInProcess) return;
-  const tick = () => runCycle().catch((e) => log('cycle error', e.message));
+  if (!config.runKeeperInProcess) return;
+  const tick = async () => {
+    if (config.mockMode) return;
+    try {
+      await require('./launcher').discoverPools();
+      const r = await runCycle();
+      await recordRun(r, null);
+    } catch (e) {
+      log('cycle error', e.message);
+      await recordRun(null, e.message);
+    }
+  };
   const wait = config.cycleMs - (Date.now() % config.cycleMs) + 5000;
   setTimeout(() => { tick(); setInterval(tick, config.cycleMs); }, wait);
-  setTimeout(() => recover().catch((e) => log('recover error', e.message)), 3000);
-  log(`scheduler on, first cycle in ${Math.round(wait / 1000)}s`);
+  setTimeout(() => { if (!config.mockMode) recover().catch((e) => log('recover error', e.message)); }, 3000);
+  log(`scheduler on, next tick in ${Math.round(wait / 1000)}s${config.mockMode ? ' (waiting for launch)' : ''}`);
 }
 
 module.exports = { runCycle, claim, startScheduler, params };
 
 if (require.main === module) {
-  store.init().then(() => runCycle({ force: process.argv.includes('--force') }))
+  store.init().then(() => require('./runtime').init()).then(() => runCycle({ force: process.argv.includes('--force') }))
     .then((r) => { log(JSON.stringify(r)); process.exit(0); })
     .catch((e) => { console.error(e); process.exit(1); });
 }

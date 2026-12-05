@@ -18,7 +18,7 @@ between holders, with an optional hold mode that pays up to 1.3×.
 | `public/` | Home, dashboard (wallet connect, auto/hold toggle, claim), docs, verify feed, terms. |
 | `scripts/launch.js` | Creates the PAXG-quoted bonding curve and pool. Checks Meteora token badges first. |
 
-With `TOKEN_MINT` blank the site runs in **preview mode** with clearly labelled sample data.
+Before launch the site shows real, empty state ("Launching soon"). After launch everything is live data.
 
 ## Before launch: Meteora token badges (required)
 
@@ -37,16 +37,17 @@ npm test                 # payout math
 npm start                # http://localhost:3000 (preview mode until TOKEN_MINT is set)
 ```
 
-## Launch
+## Launch (all from the browser)
 
-1. Make a fresh treasury wallet, fund it with SOL (fees + ~0.002 SOL per new holder PAXG account) and put its key in `TREASURY_SECRET`.
-2. Host the token metadata JSON and set `TOKEN_URI`.
-3. `npm run launch` — dry run: prints PAXG's extensions, badge status and the curve.
-4. `npm run launch:send` — creates the config + pool, writes `launch-output.json`.
-5. Set `TOKEN_MINT` and `DBC_POOL` on Render. The keeper starts with the next 15-minute boundary.
+Everything runs from **/admin** (password: the `ADMIN_KEY` env var). No redeploys needed.
 
-Defaults: 1B supply, 1% fee on the curve and after graduation, starts at 1.5 PAXG market cap and graduates
-at 18 PAXG (~4 PAXG raised). All fees go to the treasury in PAXG; the treasury's LP is permanently locked.
+1. On Render, set `ADMIN_KEY` (a long random password), `DATABASE_URL` (ore-db → Internal Database URL) and `RPC_URL` (your Helius mainnet URL).
+2. Open `/admin`. The server creates the treasury wallet on first boot and stores its key encrypted (AES-256-GCM, keyed by `ADMIN_KEY`) in Postgres. **Back up the key** with the button there. Changing `ADMIN_KEY` later makes the stored key unreadable, so keep the backup.
+3. Send SOL to the treasury address shown (≥ 0.05 SOL to launch, plus extra for payouts and new PAXG accounts).
+4. Once Meteora has issued both PAXG token badges, every checklist row turns green. Type `LAUNCH ORE` and press Launch.
+5. The coin, config and pool are saved to the database. The site switches from "Launching soon" to live straight away and the keeper starts paying at the next 15-minute boundary.
+
+The coin's metadata is served from `/token/metadata.json` with the image at `/img/ore-token.png`. `npm run launch` / `npm run launch:send` do the same from a terminal.
 
 ## Deploy on Render
 

@@ -1,8 +1,9 @@
-/* Motion: count-ups, 3D tilt cards, parallax, gold dust, hero video. */
+/* Motion: word reveals, scroll-linked 3D window, cursor glow, count-ups, parallax coins. */
 const Motion = (() => {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const fine = matchMedia('(hover: hover)').matches;
 
-  function countTo(node, to, decimals = 2, ms = 1200) {
+  function countTo(node, to, decimals = 2, ms = 1400) {
     if (to == null || !node) return;
     const from = Number(node.dataset.v || 0);
     node.dataset.v = to;
@@ -16,65 +17,79 @@ const Motion = (() => {
     requestAnimationFrame(step);
   }
 
-  function tilt() {
-    if (still || matchMedia('(hover: none)').matches) return;
-    document.querySelectorAll('.tilt').forEach((card) => {
-      card.addEventListener('pointermove', (e) => {
-        const r = card.getBoundingClientRect();
-        const x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-        card.style.transform = `perspective(1000px) rotateX(${(0.5 - y) * 7}deg) rotateY(${(x - 0.5) * 9}deg) translateY(-4px)`;
-        card.style.setProperty('--gx', x * 100 + '%'); card.style.setProperty('--gy', y * 100 + '%');
+  // Wrap each word in a span so headings can blur-rise in, word by word.
+  function splitWords(el) {
+    let i = 0;
+    const walk = (node) => {
+      [...node.childNodes].forEach((c) => {
+        if (c.nodeType === 3) {
+          const frag = document.createDocumentFragment();
+          c.textContent.split(/(\s+)/).forEach((part) => {
+            if (!part) return;
+            if (/^\s+$/.test(part)) { frag.append(part); return; }
+            const s = document.createElement('span'); s.className = 'w'; s.style.setProperty('--i', i++); s.textContent = part; frag.append(s);
+          });
+          c.replaceWith(frag);
+        } else if (c.nodeType === 1 && c.tagName !== 'BR') walk(c);
       });
-      card.addEventListener('pointerleave', () => { card.style.transform = ''; });
-    });
+    };
+    walk(el); el.classList.add('words');
   }
 
-  function parallax() {
-    if (still) return;
-    const v = document.getElementById('vaultImg'), stage = document.querySelector('.hero-art .stage');
-    let ticking = false;
-    addEventListener('scroll', () => {
-      if (ticking) return; ticking = true;
-      requestAnimationFrame(() => {
-        if (v) { const r = v.parentElement.getBoundingClientRect(); v.style.transform = `translateY(${(r.top + r.height / 2 - innerHeight / 2) * -0.12}px)`; }
-        if (stage) stage.style.transform = `translateY(${scrollY * 0.12}px)`;
-        ticking = false;
-      });
+  function reveals() {
+    document.querySelectorAll('[data-words]').forEach(splitWords);
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .15 });
+    document.querySelectorAll('.words').forEach((el) => io.observe(el));
+  }
+
+  function cursorGlow() {
+    if (!fine || still) return;
+    document.addEventListener('pointermove', (e) => {
+      const card = e.target.closest('.card, .step');
+      if (card) { const r = card.getBoundingClientRect(); card.style.setProperty('--gx', e.clientX - r.left + 'px'); card.style.setProperty('--gy', e.clientY - r.top + 'px'); }
+      const hero = document.querySelector('.hero');
+      if (hero && e.clientY < hero.getBoundingClientRect().bottom) { hero.style.setProperty('--mx', e.clientX + 'px'); hero.style.setProperty('--my', e.clientY + scrollY + 'px'); }
     }, { passive: true });
   }
 
-  function dust() {
-    const cv = document.getElementById('dust');
-    if (!cv || still) return;
-    const ctx = cv.getContext('2d');
-    let W, H, P = [];
-    const size = () => {
-      const d = Math.min(devicePixelRatio || 1, 2);
-      W = cv.clientWidth; H = cv.clientHeight; cv.width = W * d; cv.height = H * d; ctx.setTransform(d, 0, 0, d, 0, 0);
-      P = Array.from({ length: Math.round(W * H / 9000) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.6 + .3, s: Math.random() * .25 + .05, t: Math.random() * 6, w: Math.random() * .6 + .2 }));
-    };
-    size(); addEventListener('resize', size);
-    const draw = (t) => {
-      ctx.clearRect(0, 0, W, H);
-      for (const p of P) {
-        p.y -= p.s; p.x += Math.sin(t * .0005 + p.t) * .15;
-        if (p.y < -5) { p.y = H + 5; p.x = Math.random() * W; }
-        const a = (.25 + .75 * Math.max(0, Math.sin(t * .0015 * p.w + p.t))) * .8;
-        ctx.fillStyle = `rgba(250,220,140,${a})`;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, 7); ctx.fill();
-      }
-      requestAnimationFrame(draw);
-    };
-    requestAnimationFrame(draw);
+  function scrollFx() {
+    const bar = document.querySelector('.progress'), win = document.querySelector('.appwin');
+    const coins = document.querySelectorAll('.coin3d');
+    let mx = 0, my = 0;
+    if (fine && !still) addEventListener('pointermove', (e) => { mx = e.clientX / innerWidth - .5; my = e.clientY / innerHeight - .5; frame(); }, { passive: true });
+    let ticking = false;
+    function frame() {
+      if (ticking) return; ticking = true;
+      requestAnimationFrame(() => {
+        const h = document.documentElement.scrollHeight - innerHeight;
+        if (bar) bar.style.transform = `scaleX(${h > 0 ? scrollY / h : 0})`;
+        if (win && !still) {
+          const r = win.getBoundingClientRect(), p = Math.min(1, Math.max(0, 1 - (r.top - innerHeight * .25) / (innerHeight * .6)));
+          win.style.setProperty('--tilt', (18 * (1 - p)).toFixed(2) + 'deg');
+          win.style.setProperty('--sc', (0.94 + 0.06 * p).toFixed(3));
+        }
+        coins.forEach((c, i) => { if (!still) c.style.transform = `translate(${mx * (i ? -26 : 34)}px, ${my * (i ? -20 : 26) - scrollY * (i ? .06 : .1)}px)${i ? ' scaleX(-1)' : ''}`; });
+        ticking = false;
+      });
+    }
+    addEventListener('scroll', frame, { passive: true }); addEventListener('resize', frame); frame();
   }
 
-  function heroVideo() {
-    const v = document.getElementById('heroVid'), poster = document.getElementById('heroPoster');
-    if (!v || still) return;
-    v.addEventListener('canplay', () => { v.hidden = false; v.play().catch(() => {}); poster.style.transition = 'opacity .8s'; poster.style.opacity = 0; }, { once: true });
-    v.addEventListener('error', () => v.remove(), true);
+  // Count up any [data-count] element the first time it scrolls into view.
+  function counters() {
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (!e.isIntersecting) return;
+      const el = e.target; io.unobserve(el);
+      countTo(el, Number(el.dataset.target || 0), Number(el.dataset.dec || 0), 1600);
+    }), { threshold: .4 });
+    document.querySelectorAll('[data-count]').forEach((el) => io.observe(el));
+    return (el, value, dec) => { el.dataset.target = value; el.dataset.dec = dec; if (el.dataset.v !== undefined) countTo(el, value, dec, 800); };
   }
 
-  addEventListener('DOMContentLoaded', () => { tilt(); parallax(); dust(); heroVideo(); });
-  return { countTo };
+  let setCount = () => {};
+  addEventListener('DOMContentLoaded', () => {
+    document.body.insertAdjacentHTML('afterbegin', '<div class="progress"></div>');
+    reveals(); cursorGlow(); scrollFx(); setCount = counters();
+  });
+  return { countTo, count: (...a) => setCount(...a) };
 })();
