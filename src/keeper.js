@@ -82,6 +82,7 @@ async function execute(opId) {
 }
 
 let running = false;
+const MIN_SOL = Number(process.env.MIN_TREASURY_SOL || 0.02);
 
 async function runCycle({ force = false } = {}) {
   if (config.mockMode) return { skipped: 'mock mode (TOKEN_MINT not set)' };
@@ -94,8 +95,16 @@ async function runCycle({ force = false } = {}) {
     const before = await store.read();
     if (!force && before.lastCycleSlot >= slot) return { skipped: 'cycle already run' };
 
+    let pool = null;
+    try { pool = await chain.maintainPool(); } catch (e) { log('pool maintenance failed', e.message); }
     let claim = null;
     try { claim = await chain.claimFees(); } catch (e) { log('fee claim failed', e.message); }
+    // Too little SOL would strand payouts halfway: skip this cycle; the gold rolls into the next one.
+    const sol = await chain.solBalance();
+    if (sol < MIN_SOL) {
+      await store.update((s) => { s.keeper = { ...(s.keeper || {}), pool, lowSol: sol }; });
+      throw new Error(`Treasury low on SOL (${sol.toFixed(4)}). Payouts paused until it is topped up; gold carries over.`);
+    }
 
     const tre = chain.treasury().publicKey;
     const [{ holders, decimals: coinDec }, paxg, balance] = await Promise.all([
@@ -114,13 +123,14 @@ async function runCycle({ force = false } = {}) {
         id, slot, at: Date.now(), funded: (budget > 0n ? budget : 0n).toString(), toReserve: r.toReserve.toString(),
         toHolders: r.toHolders.toString(), distributed: '0', failed: '0', eligibleSupply: r.eligibleSupply.toString(),
         eligibleCount: r.eligibleCount, holderCount: holders.length, payoutCount: r.payouts.length,
-        feeClaim: claim && claim.sig, status: r.payouts.length ? 'sending' : 'done', txs: [],
+        feeClaim: claim && claim.sig, pool: pool && { stage: pool.stage, progress: pool.progress, actions: pool.actions }, status: r.payouts.length ? 'sending' : 'done', txs: [],
       };
       state.cycles = [cycle, ...state.cycles].slice(0, 2000);
       state.lastCycleSlot = slot;
       state.totals.cycles = id;
       state.totals.funded = (B(state.totals.funded) + B(cycle.funded)).toString();
       state.paxgDecimals = paxg.decimals;
+      state.keeper = { ...(state.keeper || {}), pool, lowSol: null, sol };
       state.coinDecimals = coinDec;
       for (let i = 0; i < r.payouts.length; i += config.transfersPerTx) {
         const items = r.payouts.slice(i, i + config.transfersPerTx).map((x) => ({ wallet: x.wallet, amount: x.amount.toString() }));

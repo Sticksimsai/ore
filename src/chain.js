@@ -126,6 +126,45 @@ async function signatureOutcome(sig, lastValidBlockHeight) {
   return height > lastValidBlockHeight ? 'failed' : 'unknown';
 }
 
+// Keep the pool moving without anyone watching:
+//  - when the bonding curve fills, trigger the migration to DAMM v2 ourselves (anyone may call it)
+//  - after migration, pull the partner's share of any surplus PAXG into the treasury
+async function maintainPool() {
+  const out = { stage: 'none', actions: [] };
+  if (!config.dbcPool) return out;
+  const { DynamicBondingCurveClient } = require('@meteora-ag/dynamic-bonding-curve-sdk');
+  const client = new DynamicBondingCurveClient(conn(), 'confirmed');
+  const payer = treasury();
+  const pool = await client.state.getPool(config.dbcPool);
+  if (!pool) return out;
+  const migrated = !!Number(pool.isMigrated);
+  if (!migrated) {
+    const threshold = await client.state.getPoolMigrationQuoteThreshold(config.dbcPool);
+    const progress = threshold.isZero() ? 0 : Math.min(1, Number(pool.quoteReserve.muln(10000).div(threshold).toString()) / 10000);
+    out.stage = 'curve'; out.progress = progress;
+    if (pool.quoteReserve.gte(threshold)) {
+      const { transaction, firstPositionNftKeypair, secondPositionNftKeypair } = await client.migration.migrateToDammV2({ payer: payer.publicKey, pool: new PublicKey(config.dbcPool) });
+      transaction.instructions.unshift(...priorityIxs(1_000_000));
+      const sig = await sendAndConfirmTransaction(conn(), transaction, [payer, firstPositionNftKeypair, secondPositionNftKeypair], { commitment: 'confirmed' });
+      out.actions.push({ type: 'migrate', sig }); out.stage = 'graduated';
+    }
+    return out;
+  }
+  out.stage = 'graduated'; out.progress = 1;
+  if (!Number(pool.isPartnerWithdrawSurplus)) {
+    try {
+      const tx = await client.partner.partnerWithdrawSurplus({ feeClaimer: payer.publicKey, pool: new PublicKey(config.dbcPool) });
+      const sig = await sendAndConfirmTransaction(conn(), tx, [payer], { commitment: 'confirmed' });
+      out.actions.push({ type: 'surplus', sig });
+    } catch (e) { out.actions.push({ type: 'surplus', error: e.message }); }
+  }
+  return out;
+}
+
+async function solBalance() {
+  return (await conn().getBalance(treasury().publicKey)) / 1e9;
+}
+
 // Pull PAXG trading fees into the treasury from wherever the coin trades now.
 async function claimFees() {
   const payer = treasury();
@@ -172,4 +211,4 @@ async function claimFees() {
   return out;
 }
 
-module.exports = { conn, treasury, mintInfo, snapshotHolders, paxgBalance, paxgAtaSet, buildPaxgBatch, submit, signatureOutcome, claimFees };
+module.exports = { conn, treasury, mintInfo, snapshotHolders, paxgBalance, paxgAtaSet, buildPaxgBatch, submit, signatureOutcome, claimFees, maintainPool, solBalance };

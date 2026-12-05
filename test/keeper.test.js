@@ -15,6 +15,8 @@ const holders = [{ wallet: 'A', balance: 600n }, { wallet: 'B', balance: 300n },
 const fake = {
   treasury: () => ({ publicKey: { toBase58: () => 'T' } }),
   claimFees: async () => { ledger.treasury += 1_000_000n; return { source: 'test', sig: 'feeSig' }; },
+  maintainPool: async () => ({ stage: 'curve', progress: 0.4, actions: [] }),
+  solBalance: async () => ledger.sol ?? 1,
   snapshotHolders: async () => ({ holders, decimals: 6, supply: 1000n }),
   mintInfo: async () => ({ decimals: 8 }),
   paxgBalance: async () => ledger.treasury,
@@ -82,4 +84,15 @@ test('crash after signing: recovery settles from the saved signature', async () 
   const s = await store.read();
   assert.equal(s.pending.length, 0);
   assert.ok(config.mockMode === false);
+});
+
+test('low SOL pauses payouts and the gold carries to the next cycle', async () => {
+  const before = { ...ledger.wallets };
+  ledger.sol = 0.001;
+  await assert.rejects(keeper.runCycle({ force: true }), /low on SOL/);
+  assert.deepEqual(ledger.wallets, before);
+  ledger.sol = 1;
+  await keeper.runCycle({ force: true });
+  const s = await store.read();
+  assert.ok(ledger.treasury - D.liabilities(s) < 10n); // both cycles' fees went out
 });

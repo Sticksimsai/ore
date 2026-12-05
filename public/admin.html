@@ -124,7 +124,10 @@
     }
     const k = st.keeper;
     el('keeper').innerHTML = kv('State', st.launched ? '<span class="pill ok">Running every 15 min</span>' : '<span class="pill">Waiting for launch</span>') + kv('Cycles run', fmt.num(st.cycles)) + kv('Pending transfers', st.pending) +
-      kv('Last run', k?.lastRunAt ? fmt.ago(k.lastRunAt) : '—') + kv('Last error', k?.lastError ? `<span style="color:var(--red)">${k.lastError}</span>` : 'none');
+      kv('Last run', k?.lastRunAt ? fmt.ago(k.lastRunAt) : '—') +
+      kv('Pool', k?.pool ? (k.pool.stage === 'graduated' ? '<span class="pill ok">Graduated to DAMM v2</span>' : `Bonding curve · ${Math.round((k.pool.progress || 0) * 100)}% to graduation`) : '—') +
+      kv('Treasury SOL', k?.lowSol != null ? `<span style="color:var(--red)">${k.lowSol.toFixed(4)} — top up, payouts paused</span>` : k?.sol != null ? fmt.num(k.sol, 4) : '—') +
+      kv('Last error', k?.lastError ? `<span style="color:var(--red)">${k.lastError}</span>` : 'none');
   }
 
   el('confirm').oninput = () => { el('launch').disabled = !(st?.preflight?.ready && el('confirm').value.trim() === phrase); };
