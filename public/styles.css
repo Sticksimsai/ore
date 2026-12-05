@@ -436,3 +436,78 @@ footer .tok code { color: var(--y); }
 .coin3d.b { width: 120px; right: -95px; bottom: 60px; rotate: 12deg; }
 @media (max-width: 1000px) { .coin3d.a { width: 66px; left: 6px; top: -84px; } .coin3d.b { width: 54px; right: 10px; top: -74px; } }
 .connect-box img { width: 110px; }
+
+
+/* ======================= v7: PAXG principles + comparison ======================= */
+.pgrid { display: grid; grid-template-columns: 1.15fr 1fr 1fr; grid-template-rows: auto auto auto; gap: 16px; }
+.pcard-f { grid-row: span 3; display: flex; flex-direction: column; background: radial-gradient(ellipse 80% 60% at 50% 45%, rgba(255, 200, 0, .2), transparent 70%), var(--card); padding: 28px; }
+.pf-top { display: flex; justify-content: space-between; align-items: center; }
+.chip-y { font: 600 11px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: #191400; background: var(--y); padding: 4px 10px; border-radius: 999px; }
+.pf-k { font-size: 12px; color: var(--muted); }
+.pf-eq { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; font: 300 clamp(34px, 3.4vw, 46px)/1.05 var(--serif); letter-spacing: -.02em; margin: 18px 0 4px; }
+.pf-eq i { font-style: normal; color: var(--dim); }
+.pf-eq .gold { font-style: italic; }
+.pcard-f img { width: 58%; margin: 10px auto 8px; filter: drop-shadow(0 24px 40px rgba(0, 0, 0, .7)) drop-shadow(0 0 34px rgba(255, 200, 0, .25)); animation: bob 8s ease-in-out infinite; }
+.pcard-f h4 { font: 600 17px var(--sans); margin-top: auto; }
+.pcard-f p { margin-top: 6px; }
+.pc { display: flex; flex-direction: column; padding: 22px; min-height: 196px; }
+.pc-top { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; margin-bottom: auto; }
+.pc-stat { font: 500 clamp(26px, 2.6vw, 36px)/1 var(--mono); color: var(--y); letter-spacing: -.04em; text-shadow: 0 0 24px rgba(255, 200, 0, .35); }
+.pc h4 { font: 600 16px var(--sans); margin: 22px 0 6px; }
+.pc p { margin: 0; font-size: 13.5px; }
+.pc-wide { grid-column: 2 / span 2; min-height: 0; }
+.pc-wide .pc-top { flex-direction: row; align-items: center; justify-content: space-between; width: 100%; margin-bottom: 16px; }
+.pc-wide .pc-stat { font-size: 22px; }
+.pcard-f img { width: 66%; }
+.pw-body { display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+.pw-body > div { flex: 1 1 260px; }
+.mint { display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--line-2); background: rgba(255, 255, 255, .03); border-radius: 12px; padding: 9px 12px; color: var(--muted); cursor: pointer; font: 500 12px var(--sans); max-width: 100%; transition: border-color .2s; }
+.mint:hover { border-color: var(--y); }
+.mint code { font: 500 12px var(--mono); color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 240px; }
+.mint b { color: var(--y); font-weight: 600; }
+
+.vs { position: relative; margin-top: 56px; display: grid; grid-template-columns: 170px 1.2fr 1fr 1fr; border-radius: var(--r); border: 1px solid var(--line); background: var(--card); padding: 0 0 4px; }
+.vs-head, .vs-row, .vs-foot { display: contents; }
+.vs-head > *, .vs-row > *, .vs-foot > * { padding: 16px 20px; }
+.vs-row > * { border-top: 1px solid var(--line); }
+.vs-col { padding-top: 26px !important; padding-bottom: 18px !important; }
+.vs-name { display: flex; align-items: center; gap: 9px; font: 600 15px var(--sans); color: var(--muted); }
+.vs-col.us .vs-name { color: var(--ink); font-size: 16px; }
+.vs-l { color: var(--muted); font-size: 13.5px; display: flex; align-items: center; }
+.vs-c { display: flex; align-items: center; gap: 10px; font-size: 14px; color: #cfcbc2; }
+.vs-c.us { color: var(--ink); font-weight: 500; }
+/* raised highlighted Ore column */
+.us { position: relative; background: linear-gradient(180deg, rgba(255, 210, 31, .1), rgba(255, 210, 31, .04)); border-left: 1px solid rgba(255, 210, 31, .4); border-right: 1px solid rgba(255, 210, 31, .4); }
+.vs-col.us { border-top: 1px solid rgba(255, 210, 31, .4); border-radius: 18px 18px 0 0; margin-top: -14px; box-shadow: 0 -18px 50px -20px rgba(255, 200, 0, .45); }
+.vs-foot .us { border-bottom: 1px solid rgba(255, 210, 31, .4); border-radius: 0 0 18px 18px; margin-bottom: -14px; padding-bottom: 20px; box-shadow: 0 24px 50px -24px rgba(255, 200, 0, .45); }
+.vs-row > .vs-c.us { border-top-color: rgba(255, 210, 31, .14); }
+.vs-badge { position: absolute; top: -12px; left: 20px; font: 700 10.5px var(--sans); letter-spacing: .08em; text-transform: uppercase; color: #191400; background: var(--y); padding: 4px 10px; border-radius: 999px; box-shadow: 0 0 20px var(--y-glow); }
+.vs-src { grid-column: 3 / span 2; font-size: 12px; color: var(--dim); display: flex; align-items: center; }
+.vs-c i { flex: 0 0 20px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 700; }
+.vs-c i.y { background: var(--y); color: #191400; box-shadow: 0 0 12px var(--y-glow); }
+.vs-c i.y::before { content: '✓'; }
+.vs-c i.y2 { background: rgba(63, 208, 122, .14); color: var(--green); }
+.vs-c i.y2::before { content: '✓'; }
+.vs-c i.x { background: rgba(255, 93, 93, .12); color: var(--red); }
+.vs-c i.x::before { content: '✕'; }
+.vs-c i.n { background: rgba(255, 255, 255, .06); color: var(--dim); }
+.vs-c i.n::before { content: '–'; }
+.vs .vs-head > div:first-child { border-top: 0; }
+
+@media (max-width: 1000px) {
+  .pgrid { grid-template-columns: 1fr 1fr; }
+  .pcard-f { grid-column: span 2; grid-row: auto; }
+  .pc-stat { font-size: 26px; }
+  .pcard-f img { width: 38%; }
+  .pc-wide { grid-column: span 2; }
+  .vs { grid-template-columns: 110px 1.1fr 1fr; overflow-x: auto; }
+  .vs-head > :nth-child(4), .vs-row > :nth-child(4), .vs-src { display: none; }
+  .vs-head > *, .vs-row > *, .vs-foot > * { padding: 14px 12px; }
+}
+@media (max-width: 600px) {
+  .pgrid { grid-template-columns: 1fr; }
+  .pcard-f, .pc-wide { grid-column: auto; }
+  .pcard-f img { width: 56%; }
+  .vs { grid-template-columns: 88px 1fr 1fr; font-size: 12.5px; }
+  .vs-c { font-size: 12.5px; gap: 7px; }
+}

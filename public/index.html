@@ -151,26 +151,41 @@
 
 <section id="gold"><div class="wrap">
   <div class="head-c reveal"><span class="label">The 1:1 gold standard</span><h2 data-words>The principles behind <em>PAXG</em></h2><p>Most "yield" is paid in the project's own token. Ore pays in an asset backed one-to-one by gold in a vault — so what you earn keeps its value whatever the coin does.</p></div>
-  <div class="principles stagger">
-    <div class="principle"><div class="ic solid"><svg viewBox="0 0 24 24"><path d="M3 18h18l-3-7H6Z"/></svg></div><h4>1 token = 1 troy ounce</h4><p>Each PAXG is a claim on one fine troy ounce of a London Good Delivery bar — not a price feed or derivative.</p></div>
-    <div class="principle"><div class="ic solid"><svg viewBox="0 0 24 24"><path d="M12 3 4 7v5c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V7Z"/></svg></div><h4>Regulated issuer</h4><p>PAXG is issued under OCC oversight by Paxos, which publishes monthly attestation reports on the gold.</p></div>
-    <div class="principle"><div class="ic solid"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg></div><h4>Redeemable</h4><p>Through a verified Paxos account, redeem for USD, unallocated gold, or physical bars from 430 PAXG plus fees.</p></div>
-    <div class="principle"><div class="ic solid"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M6 18 18 6"/></svg></div><h4>No storage fees</h4><p>Paxos charges no storage fees on PAXG. Gold ETFs typically charge 0.19–0.40% a year.</p></div>
-    <div class="principle"><div class="ic solid"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 10h14M7 17h10"/></svg></div><h4>Fractional</h4><p>No need for a whole ounce. Every cycle pays your exact slice, down to tiny fractions.</p></div>
-    <div class="principle"><div class="ic solid"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7Z"/></svg></div><h4>Native on Solana</h4><p>Paid in Paxos's own Token-2022 PAXG on Solana — the issuer's mint, not a bridged copy.</p></div>
+  <div class="pgrid">
+    <div class="pcard-f card reveal">
+      <div class="pf-top"><span class="chip-y">Backing</span><span class="pf-k">per token</span></div>
+      <div class="pf-eq"><span>1 PAXG</span><i>=</i><span class="gold">1 troy oz</span></div>
+      <img src="/img/ore-bar.webp" alt="A 1 oz gold bar" loading="lazy">
+      <h4>A real bar, not a price feed</h4>
+      <p>Each PAXG is a claim on one fine troy ounce of a London Good Delivery bar held by Paxos Trust Company.</p>
+    </div>
+    <div class="pc card reveal"><div class="pc-top"><div class="ic solid"><svg viewBox="0 0 24 24"><path d="M12 3 4 7v5c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V7Z"/><path d="m9 12 2 2 4-4"/></svg></div><span class="pc-stat">OCC</span></div>
+      <h4>Regulated issuer</h4><p>Issued by Paxos under OCC oversight, with monthly attestation reports on the gold.</p></div>
+    <div class="pc card reveal"><div class="pc-top"><div class="ic solid"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg></div><span class="pc-stat">3 ways out</span></div>
+      <h4>Redeemable</h4><p>For USD, unallocated gold or physical bars through a verified Paxos account. Bars start at 430 PAXG, plus fees.</p></div>
+    <div class="pc card reveal"><div class="pc-top"><div class="ic solid"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M6 18 18 6"/></svg></div><span class="pc-stat">0%</span></div>
+      <h4>No storage fees</h4><p>Paxos charges nothing to hold PAXG. Gold ETFs typically take 0.19–0.40% a year.</p></div>
+    <div class="pc card reveal"><div class="pc-top"><div class="ic solid"><svg viewBox="0 0 24 24"><path d="M12 3v18M5 10h14M7 17h10"/></svg></div><span class="pc-stat">0.0000001 oz</span></div>
+      <h4>Fractional</h4><p>No need for a whole ounce. Every cycle pays your exact slice, to tiny fractions.</p></div>
+    <div class="pc pc-wide card reveal">
+      <div class="pc-top"><div class="ic solid"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7Z"/></svg></div><span class="pc-stat">Token-2022</span></div>
+      <div class="pw-body"><div><h4>Native on Solana</h4><p>Paid in Paxos's own PAXG mint on Solana — the issuer's token, not a bridged copy. Settles in seconds.</p></div>
+        <button class="mint" id="paxgMintBtn" title="Copy PAXG mint"><span>PAXG mint</span><code data-paxg></code><b>Copy</b></button></div>
+    </div>
   </div>
-  <div class="compare reveal">
-    <table>
-      <thead><tr><th></th><th class="us">Ore payouts</th><th>Gold ETF</th><th class="hide-sm">Typical reward token</th></tr></thead>
-      <tbody>
-        <tr><td>Paid in</td><td class="us">PAXG (gold)</td><td>—</td><td class="hide-sm">The project's own token</td></tr>
-        <tr><td>Backing</td><td class="us">1 oz allocated gold per token</td><td>Gold held by the fund</td><td class="hide-sm">None</td></tr>
-        <tr><td>Storage fee</td><td class="us">None</td><td>0.19–0.40% a year</td><td class="hide-sm">—</td></tr>
-        <tr><td>Settlement</td><td class="us">Seconds, on Solana</td><td>T+2 days</td><td class="hide-sm">Seconds</td></tr>
-        <tr><td>How often</td><td class="us">Every 15 minutes</td><td>No yield</td><td class="hide-sm">Varies</td></tr>
-      </tbody>
-    </table>
-    <div class="src">PAXG figures from Paxos's product and fee pages. Redemption runs through Paxos under its own account and fee rules.</div>
+
+  <div class="vs reveal">
+    <div class="vs-head"><div></div>
+      <div class="vs-col us"><span class="vs-badge">Best for holders</span><div class="vs-name"><span class="logo"><span class="mk"><svg viewBox="0 0 16 16"><path d="M3 12 7.2 5.5 9.5 9 11 7l2 5Z" fill="#191400"/></svg></span></span>Ore payouts</div></div>
+      <div class="vs-col"><div class="vs-name">Gold ETF</div></div>
+      <div class="vs-col"><div class="vs-name">Typical reward token</div></div>
+    </div>
+    <div class="vs-row"><div class="vs-l">Paid in</div><div class="vs-c us"><i class="y"></i>PAXG — real gold</div><div class="vs-c"><i class="n"></i>No payouts</div><div class="vs-c"><i class="x"></i>The project's own token</div></div>
+    <div class="vs-row"><div class="vs-l">Backing</div><div class="vs-c us"><i class="y"></i>1 oz allocated gold per token</div><div class="vs-c"><i class="y2"></i>Gold held by the fund</div><div class="vs-c"><i class="x"></i>None</div></div>
+    <div class="vs-row"><div class="vs-l">Storage fee</div><div class="vs-c us"><i class="y"></i>None</div><div class="vs-c"><i class="x"></i>0.19–0.40% a year</div><div class="vs-c"><i class="n"></i>—</div></div>
+    <div class="vs-row"><div class="vs-l">Settlement</div><div class="vs-c us"><i class="y"></i>Seconds, on Solana</div><div class="vs-c"><i class="x"></i>T+2 days</div><div class="vs-c"><i class="y2"></i>Seconds</div></div>
+    <div class="vs-row"><div class="vs-l">How often</div><div class="vs-c us"><i class="y"></i>Every 15 minutes</div><div class="vs-c"><i class="x"></i>No yield</div><div class="vs-c"><i class="n"></i>Varies</div></div>
+    <div class="vs-foot"><div></div><div class="vs-c us"><a class="btn yellow" href="/dashboard" style="width:100%;justify-content:center;padding:10px">Start earning gold</a></div><div class="vs-src">PAXG figures from Paxos's product and fee pages. Redemption runs through Paxos under its own account and fee rules.</div></div>
   </div>
 </div></section>
 
@@ -248,6 +263,7 @@
   const el = (id) => document.getElementById(id);
   const live = !cfg.prelaunch;
   if (cfg.tokenMint) { el('ca').textContent = cfg.tokenMint.slice(0, 6) + '…' + cfg.tokenMint.slice(-6); el('caBox').hidden = false; el('caCopy').onclick = () => copy(cfg.tokenMint, 'Contract address copied'); }
+  el('paxgMintBtn').onclick = () => copy(cfg.paxgMint, 'PAXG mint copied');
   el('addPaxg').onclick = () => copy(cfg.paxgMint, 'PAXG mint copied — paste it into your wallet’s token search');
   el('stageTag').innerHTML = live ? '<span class="soon" style="color:var(--green);border-color:rgba(63,208,122,.35);background:rgba(63,208,122,.07)">Live on Solana</span>' : '<span class="soon">Launching soon</span>';
   el('liveTag').innerHTML = live ? '<span class="pill ok">Live</span>' : '<span class="pill">Pre-launch</span>';
