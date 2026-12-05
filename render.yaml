@@ -32,7 +32,7 @@ services:
         sync: false
       - key: TOKEN_MINT # blank = preview mode
         sync: false
-      - key: DBC_POOL
+      - key: JUP_API_KEY # optional, free at portal.jup.ag (SOL -> PAXG swaps)
         sync: false
       - key: X_URL
         sync: false

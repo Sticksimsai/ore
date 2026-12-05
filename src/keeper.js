@@ -98,7 +98,7 @@ async function runCycle({ force = false } = {}) {
     let pool = null;
     try { pool = await chain.maintainPool(); } catch (e) { log('pool maintenance failed', e.message); }
     let claim = null;
-    try { claim = await chain.claimFees(); } catch (e) { log('fee claim failed', e.message); }
+    try { claim = await chain.claimFees(pool && pool.stage); if (claim.errors?.length) log('fee sweep:', claim.errors.join(' | ')); } catch (e) { log('fee claim failed', e.message); }
     // Too little SOL would strand payouts halfway: skip this cycle; the gold rolls into the next one.
     const sol = await chain.solBalance();
     if (sol < MIN_SOL) {
@@ -123,7 +123,7 @@ async function runCycle({ force = false } = {}) {
         id, slot, at: Date.now(), funded: (budget > 0n ? budget : 0n).toString(), toReserve: r.toReserve.toString(),
         toHolders: r.toHolders.toString(), distributed: '0', failed: '0', eligibleSupply: r.eligibleSupply.toString(),
         eligibleCount: r.eligibleCount, holderCount: holders.length, payoutCount: r.payouts.length,
-        feeClaim: claim && claim.sig, pool: pool && { stage: pool.stage, progress: pool.progress, actions: pool.actions }, status: r.payouts.length ? 'sending' : 'done', txs: [],
+        feeClaim: claim && claim.sig, swappedSol: claim ? Number(claim.swappedLamports || 0) / 1e9 : 0, pool: pool && { stage: pool.stage, progress: pool.progress, actions: pool.actions }, status: r.payouts.length ? 'sending' : 'done', txs: [],
       };
       state.cycles = [cycle, ...state.cycles].slice(0, 2000);
       state.lastCycleSlot = slot;

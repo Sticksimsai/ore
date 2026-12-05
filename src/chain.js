@@ -1,4 +1,4 @@
-// Solana access: holder snapshots, PAXG transfers and Pump.fun creator-fee claims.
+// Solana access: holder snapshots, PAXG transfers, and the LaunchLab fee sweep + PAXG swap.
 const {
   Connection, Keypair, PublicKey, Transaction, ComputeBudgetProgram, sendAndConfirmTransaction,
 } = require('@solana/web3.js');
@@ -126,40 +126,36 @@ async function signatureOutcome(sig, lastValidBlockHeight) {
   return height > lastValidBlockHeight ? 'failed' : 'unknown';
 }
 
-// Where the coin trades now. Pump.fun graduates coins to PumpSwap on its own; nothing to trigger.
+// Where the coin trades now: on the LaunchLab bonding curve, or graduated to a Raydium pool
+// (LaunchLab migrates it automatically once the curve fills).
 async function maintainPool() {
-  const out = { stage: 'none', actions: [], venue: 'pumpfun' };
-  if (!config.tokenMint) return out;
-  const { OnlinePumpSdk } = require('@pump-fun/pump-sdk');
-  const bc = await new OnlinePumpSdk(conn()).fetchBondingCurve(new PublicKey(config.tokenMint)).catch(() => null);
-  if (!bc) return out;
-  const sold = bc.tokenTotalSupply.sub(bc.realTokenReserves);
-  out.stage = bc.complete ? 'graduated' : 'curve';
-  out.progress = bc.complete ? 1 : Math.min(1, Number(sold.muln(10000).div(bc.tokenTotalSupply).toString()) / 10000 / 0.8);
-  out.creatorFeeBps = Number(bc.creatorFeeBps?.toString?.() ?? 0);
-  return out;
+  const out = { stage: 'none', actions: [], venue: 'launchlab' };
+  if (!config.tokenMint || !config.poolId) return out;
+  const p = await require('./raydium').poolState().catch(() => null);
+  if (!p) return out;
+  return { ...out, stage: p.status, progress: p.status === 'graduated' ? 1 : p.progress, raisedSol: p.raisedSol, targetSol: p.targetSol };
 }
 
 async function solBalance() {
   return (await conn().getBalance(treasury().publicKey)) / 1e9;
 }
 
-// Pull the coin's PAXG creator fees into the treasury: Pump.fun bonding curve vault and,
-// after graduation, the PumpSwap creator vault, in one call.
-async function claimFees() {
+// Sweep ORE's SOL fees (LaunchLab platform + creator fees, and the Raydium pool's creator fee after
+// graduation) into the treasury's wSOL account, then swap them to PAXG. A failed swap loses nothing:
+// the SOL stays put and is swapped next cycle.
+async function claimFees(stage) {
+  const ray = require('./raydium');
   const payer = treasury();
-  const { OnlinePumpSdk } = require('@pump-fun/pump-sdk');
-  const online = new OnlinePumpSdk(conn());
-  const info = await mintInfo(config.paxgMint);
-  const ixs = await online.collectCoinCreatorFeeV2Instructions(payer.publicKey, info.mint, info.programId, payer.publicKey);
-  if (!ixs.length) return { source: 'pumpfun', sig: null };
   const before = await paxgBalance(payer.publicKey);
-  const tx = new Transaction().add(...priorityIxs(300000), ...ixs);
-  let sig = null;
-  try { sig = await sendAndConfirmTransaction(conn(), tx, [payer], { commitment: 'confirmed' }); }
-  catch (e) { if (!/empty|zero|nothing|insufficient|0x1771/i.test(e.message)) throw e; } // empty vaults are fine
+  const sweep = await ray.sweepFees(stage);
+  let swap = null;
+  try { swap = await ray.swapFeesToPaxg(); }
+  catch (e) { sweep.errors.push('swap: ' + e.message); }
   const after = await paxgBalance(payer.publicKey);
-  return { source: 'pumpfun', sig, collected: (after - before).toString() };
+  return {
+    source: 'launchlab', sig: swap?.sig || sweep.sigs[0]?.sig || null, claims: sweep.sigs, errors: sweep.errors,
+    swappedLamports: swap?.swapped || '0', gasTopUpLamports: swap?.gasTopUp || '0', collected: (after - before).toString(),
+  };
 }
 
 module.exports = { conn, treasury, mintInfo, snapshotHolders, paxgBalance, paxgAtaSet, buildPaxgBatch, submit, signatureOutcome, claimFees, maintainPool, solBalance };

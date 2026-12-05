@@ -18,7 +18,9 @@ const config = {
   rpcUrl: env('RPC_URL', 'https://api.mainnet-beta.solana.com'),
   tokenMint: env('TOKEN_MINT', ''), // the coin holders keep
   paxgMint: env('PAXG_MINT', OFFICIAL_PAXG_MINT),
-  dbcPool: '', // unused since the move to Pump.fun (kept so older saved state still loads)
+  poolId: env('POOL_ID', ''), // LaunchLab bonding-curve pool (filled in automatically at launch)
+  platformId: env('PLATFORM_ID', ''), // ORE's LaunchLab platform config, owned by the treasury
+  dbcPool: '', // unused (older venues); kept so older saved state still loads
   dammPool: '',
   treasurySecret: env('TREASURY_SECRET', ''), // base58 or JSON array; fee claimer + payout wallet
   databaseUrl: env('DATABASE_URL', ''),
@@ -37,20 +39,31 @@ const config = {
   minPayoutNewAtaPaxg: num('MIN_PAYOUT_NEW_ATA_PAXG', 0.0005), // wallets without a PAXG account (rent ~0.002 SOL)
   transfersPerTx: num('TRANSFERS_PER_TX', 8),
   excludeWallets: list('EXCLUDE_WALLETS'),
+
+  // Fees arrive in SOL; each cycle the keeper swaps them to PAXG through Jupiter.
+  jupApiKey: env('JUP_API_KEY', ''), // optional; without it the public rate-limited endpoint is used
+  swapSlippageBps: num('SWAP_SLIPPAGE_BPS', 100),
+  minSwapSol: num('MIN_SWAP_SOL', 0.002), // smaller fee balances wait for the next cycle
+  gasFloorSol: num('GAS_FLOOR_SOL', 0.1), // below this, part of the fees tops up the treasury's gas
+  gasSkimBps: num('GAS_SKIM_BPS', 1000), // share kept as SOL while topping up (10%)
 };
 
 // Before launch there's no coin: the site shows real (empty) state and the keeper idles.
 Object.defineProperty(config, 'mockMode', { get() { return !config.tokenMint; }, enumerable: true });
-config.env = { tokenMint: !!config.tokenMint, dbcPool: !!config.dbcPool, treasurySecret: !!config.treasurySecret };
+config.env = { tokenMint: !!config.tokenMint, poolId: !!config.poolId, platformId: !!config.platformId, treasurySecret: !!config.treasurySecret };
 config.launchDefaults = {
   supply: num('TOTAL_SUPPLY', 1_000_000_000),
-  creatorFeeBps: num('CREATOR_FEE_BPS', 300), // asked for at launch; Pump.fun caps it
-  feeBps: num('CREATOR_FEE_BPS', 300),
-  migratedFeeBps: num('MIGRATED_FEE_BPS', 100),
-  startMcapPaxg: num('START_MCAP_PAXG', 1.5),
-  migrateMcapPaxg: num('MIGRATE_MCAP_PAXG', 18),
+  // Raydium LaunchLab, paired with SOL. Both fees go to the treasury and are paid out as PAXG.
+  platformFeeBps: num('PLATFORM_FEE_BPS', 250), // ORE's platform fee on every curve trade (LaunchLab max 5%)
+  creatorFeeBps: num('CREATOR_FEE_BPS', 50), // creator fee on every curve trade (LaunchLab max 0.5%, 1% from 7 Dec 2026)
+  // After graduation: Raydium CPMM config with a 0.2% LP fee and a 2.1% creator fee paid to the treasury.
+  cpmmConfigId: env('CPMM_CONFIG_ID', '2LUhdN19zFJU7fUjWyRB5CfHmGSsA32NhL7qHmNj2rnB'),
+  migratedFeeBps: num('MIGRATED_FEE_BPS', 211),
+  lpPlatformScale: num('LP_PLATFORM_SCALE', 1_000_000), // LP at graduation: locked into the treasury's Fee Key, none burned
+  raiseSol: num('RAISE_SOL', 85), // SOL raised on the curve before ORE graduates to Raydium
   description: env('TOKEN_DESCRIPTION', 'Hold ORE, earn PAXG — real gold — every 15 minutes. Every trade pays its fee in gold, split between holders.'),
 };
+config.launchDefaults.feeBps = config.launchDefaults.platformFeeBps + config.launchDefaults.creatorFeeBps;
 config.cycleMs = config.cycleMinutes * 60 * 1000;
 config.cyclesPerDay = Math.round((24 * 60) / config.cycleMinutes);
 config.maxBonusCycles = Math.round(config.holdBonusCap / config.holdBonusStep);

@@ -20,7 +20,8 @@ const nextAt = () => (Math.floor(Date.now() / config.cycleMs) + 1) * config.cycl
 const origin = (req) => (config.brand.siteUrl || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
 
 let savedFeeBps = null;
-const launchFeeBps = () => savedFeeBps ?? config.launchDefaults.creatorFeeBps;
+const launchFeeBps = () => savedFeeBps ?? config.launchDefaults.feeBps;
+const tradeUrl = () => (config.tokenMint ? `https://raydium.io/launchpad/token/?mint=${config.tokenMint}` : null);
 
 function treasuryAddress() {
   if (process.env.TREASURY_ADDRESS) return process.env.TREASURY_ADDRESS;
@@ -64,12 +65,12 @@ app.get('/token/metadata.json', (req, res) => {
 app.get('/api/config', (req, res) => {
   res.json({
     brand: config.brand, prelaunch: config.mockMode, tokenMint: config.tokenMint, paxgMint: config.paxgMint,
-    officialPaxg: config.paxgMint === config.OFFICIAL_PAXG_MINT, dbcPool: config.dbcPool, dammPool: config.dammPool,
+    officialPaxg: config.paxgMint === config.OFFICIAL_PAXG_MINT, poolId: config.poolId, platformId: config.platformId, quote: 'SOL',
     treasury: treasuryAddress(), cycleMinutes: config.cycleMinutes, cyclesPerDay: config.cyclesPerDay,
     holdBonusStep: config.holdBonusStep, holdBonusCap: config.holdBonusCap, maxBonusCycles: config.maxBonusCycles,
     bonusReserveBps: config.bonusReserveBps, minHolding: config.minHolding, minPayoutPaxg: config.minPayoutPaxg,
-    minPayoutNewAtaPaxg: config.minPayoutNewAtaPaxg, feeBps: launchFeeBps(), supply: config.launchDefaults.supply, venue: 'pumpfun',
-    tradeUrl: config.tokenMint ? `https://pump.fun/coin/${config.tokenMint}` : null,
+    minPayoutNewAtaPaxg: config.minPayoutNewAtaPaxg, feeBps: launchFeeBps(), supply: config.launchDefaults.supply, venue: 'launchlab',
+    migratedFeeBps: config.launchDefaults.migratedFeeBps, tradeUrl: tradeUrl(),
   });
 });
 
@@ -187,7 +188,7 @@ app.get('/api/admin/status', admin, async (req, res) => {
   const pre = await launcher.preflight().catch((e) => ({ ready: false, problems: [e.message], checks: {} }));
   if (!config.databaseUrl) pre.problems.unshift('DATABASE_URL is not set: payouts state would be lost on redeploy');
   res.json({
-    launched: !config.mockMode, launch: s.launch || null, tokenMint: config.tokenMint, dbcPool: config.dbcPool,
+    launched: !config.mockMode, launch: s.launch || null, tokenMint: config.tokenMint, poolId: config.poolId, platformId: config.platformId, tradeUrl: tradeUrl(),
     database: !!config.databaseUrl, treasurySource: runtime.status.treasurySource, treasuryError: runtime.status.treasuryError,
     rpcHost: (() => { try { return new URL(config.rpcUrl).host; } catch { return ''; } })(),
     metadataUri: `${origin(req)}/token/metadata.json`, keeper: s.keeper || null, cycles: s.totals.cycles,
@@ -203,8 +204,8 @@ app.post('/api/admin/launch', admin, async (req, res) => {
     const pre = await launcher.preflight();
     if (!pre.ready) throw new Error('Not ready: ' + pre.problems.join('; '));
     const uri = req.body.uri || `${origin(req)}/token/metadata.json`;
-    const r = await launcher.launch({ uri });
-    if (r.creatorFeeBps) savedFeeBps = r.creatorFeeBps;
+    const r = await launcher.launch({ uri, origin: origin(req) });
+    if (r.feeBps) savedFeeBps = r.feeBps;
     res.json({ ok: true, ...r });
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
@@ -225,7 +226,7 @@ app.get('/healthz', (req, res) => res.send('ok'));
 const port = process.env.PORT || 3000;
 store.init().then(() => runtime.init()).then(async () => {
   const s0 = await store.read();
-  if (s0.launch?.creatorFeeBps) savedFeeBps = s0.launch.creatorFeeBps;
+  if (s0.launch?.venue === 'launchlab' && s0.launch.feeBps) savedFeeBps = s0.launch.feeBps;
   app.listen(port, () => console.log(`${config.brand.name} on :${port}${config.mockMode ? ' (waiting for launch)' : ' (live: ' + config.tokenMint + ')'}`));
   keeper.startScheduler();
 }).catch((e) => { console.error('startup failed', e); process.exit(1); });

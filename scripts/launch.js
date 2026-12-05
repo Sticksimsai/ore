@@ -15,5 +15,5 @@ const launcher = require('../src/launcher');
   if (!report.ready) { console.error('\nNot launching: fix the problems above first.'); process.exit(1); }
   const uri = process.env.TOKEN_URI || (config.brand.siteUrl && `${config.brand.siteUrl.replace(/\/$/, '')}/token/metadata.json`);
   if (!uri) throw new Error('Set TOKEN_URI or SITE_URL');
-  console.log('\nLaunched:', await launcher.launch({ uri }));
+  console.log("\nLaunched:", await launcher.launch({ uri, origin: (config.brand.siteUrl || "").replace(/\/$/, "") }));
 })().catch((e) => { console.error(e); process.exit(1); });

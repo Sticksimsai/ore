@@ -26,8 +26,8 @@ const status = { treasurySource: config.env.treasurySecret ? 'env' : 'none', tre
 function applyLaunch(state) {
   const l = state.launch || {};
   if (!config.env.tokenMint && l.tokenMint) config.tokenMint = l.tokenMint;
-  if (!config.env.dbcPool && l.dbcPool) config.dbcPool = l.dbcPool;
-  if (!config.dammPool && l.dammPool) config.dammPool = l.dammPool;
+  if (!config.env.poolId && l.poolId) config.poolId = l.poolId;
+  if (!config.env.platformId && l.platformId) config.platformId = l.platformId;
 }
 
 async function init() {

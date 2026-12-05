@@ -2,17 +2,19 @@
 
 Hold ORE, earn **PAXG** (Paxos gold) every 15 minutes.
 
-ORE launches on **Pump.fun as a custom pair against PAXG**, with the treasury as its creator. Every trade
-pays a creator fee in PAXG into the treasury's Pump.fun vault (up to 3% if Pump.fun allows the custom rate).
-A keeper collects it every 15 minutes and splits it pro-rata between holders, with an optional hold mode that
-pays up to 1.3×. Pump.fun graduates the coin to PumpSwap on its own; creator fees keep arriving there in PAXG.
+ORE launches on **Raydium LaunchLab, paired with SOL**, on ORE's own LaunchLab platform. The treasury owns that
+platform and is the coin's creator, so every curve trade pays 3% to the treasury (2.5% platform fee + 0.5% creator fee).
+After graduation ORE trades in a Raydium CPMM pool whose 2.1% creator fee also goes to the treasury, and the pool's LP
+is locked into the treasury's Fee Key. Every 15 minutes a keeper sweeps those SOL fees, swaps them to **PAXG** through
+Jupiter and splits the gold pro-rata between holders, with an optional hold mode that pays up to 1.3×.
 
 | Path | What it does |
 | --- | --- |
 | `src/distribution.js` | Pure payout math (BigInt): pro-rata split, dust carry-over, hold bonus, reserve. Unit-tested. |
 | `src/keeper.js` | The cycle: collect fees → snapshot holders → split → send. Saves each signature before sending, so a crash never double-pays. Pauses when treasury SOL is low. |
-| `src/chain.js` | Holder snapshots, Token-2022 PAXG transfers, Pump.fun / PumpSwap creator-fee collection. |
-| `src/launcher.js` | Pump.fun launch (create_v2 with PAXG quote and custom creator fee) and its preflight checks. |
+| `src/chain.js` | Holder snapshots, Token-2022 PAXG transfers, the fee sweep. |
+| `src/raydium.js` | LaunchLab platform + coin creation, fee sweeps (platform, creator, Raydium pool), SOL → PAXG swap via Jupiter. |
+| `src/launcher.js` | The two-step launch (ORE's platform, then the coin) and its preflight checks. |
 | `src/runtime.js` | Server-generated treasury key (encrypted in Postgres) and launch state, so nothing needs a redeploy. |
 | `public/` | Home, dashboard, docs, verify, terms, and the /admin control room. |
 
@@ -28,10 +30,10 @@ npm start                # http://localhost:3000 (preview mode until TOKEN_MINT 
 ## Launch (all from the browser)
 
 1. On Render set `ADMIN_KEY`, `DATABASE_URL` (ore-db → Internal Database URL) and `RPC_URL` (Helius mainnet).
+   Optional: `JUP_API_KEY` (free at portal.jup.ag) for the SOL → PAXG swaps.
 2. Open `/admin`. The server creates the treasury wallet on first boot (encrypted with `ADMIN_KEY`). **Back up the key.**
 3. Send the treasury SOL (≥ 0.05 to launch, ~0.5 recommended for payouts).
-4. When every checklist row is green, type `LAUNCH ORE`. ORE is created on Pump.fun paired with PAXG and the
-   site goes live; payouts start at the next 15-minute boundary.
+4. When every checklist row is green, type `LAUNCH ORE`. ORE's platform and coin are created on Raydium LaunchLab and the site goes live; payouts start at the next 15-minute boundary.
 
 ## Deploy on Render
 

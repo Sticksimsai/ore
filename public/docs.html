@@ -6,7 +6,7 @@
 <link rel="icon" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..500;1,6..72,200..500&family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=10">
+<link rel="stylesheet" href="/styles.css?v=11">
 </head>
 <body>
 <div class="frame"><div class="frame-in"><main class="page">
@@ -23,12 +23,13 @@
     <article>
       <h2 id="intro">Introduction</h2>
       <p><span data-ticker>$ORE</span> is a fixed-supply Solana coin whose trading pair is PAXG, not SOL or USDC. That one choice is the whole design: every trade pays its fee in gold, and the protocol passes that gold to the people holding the coin.</p>
-      <p>The coin launches on Pump.fun as a custom pair against PAXG, with the treasury as its creator. Every trade pays a creator fee in PAXG into the treasury's Pump.fun vault. When the bonding curve completes, Pump.fun graduates the coin to PumpSwap automatically and the creator fee keeps arriving there, still in PAXG.</p>
+      <p>The coin launches on Raydium LaunchLab, paired with SOL, on ORE's own LaunchLab platform. The treasury owns that platform and is the coin's creator, so every bonding-curve trade pays 3% to the treasury (2.5% platform fee and 0.5% creator fee, on top of Raydium's own 0.25%). When the curve fills, LaunchLab moves ORE to a Raydium pool automatically; there a 2.1% creator fee keeps flowing to the treasury, and the pool's liquidity is locked for good.</p>
 
       <h2 id="funding">Cycles and funding</h2>
       <p>A cycle runs every <b data-cycle-min>15</b> minutes, which is <b id="dPerDay">96</b> cycles a day. Each cycle the keeper:</p>
       <ol>
-        <li>collects ORE's PAXG creator fees from Pump.fun (and PumpSwap after graduation),</li>
+        <li>collects ORE's trading fees from Raydium (the curve before graduation, the pool after),</li>
+        <li>swaps them from SOL into PAXG through Jupiter,</li>
         <li>reads the treasury's PAXG balance and subtracts what's already owed to holders,</li>
         <li>treats only what's left as this cycle's gold,</li>
         <li>reads every holder's balance from chain and splits the gold.</li>
@@ -88,7 +89,7 @@
     ['Smallest payout', c.minPayoutPaxg + ' PAXG'], ['Smallest payout, new PAXG account', c.minPayoutNewAtaPaxg + ' PAXG'], ['Fee currency', 'PAXG only']];
   document.getElementById('paramTable').innerHTML = rows.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
   const link = (a, kind = 'account') => a ? `<a href="https://solscan.io/${kind}/${a}" target="_blank" rel="noopener">${fmt.short(a)} ↗</a>` : '<span class="muted">at launch</span>';
-  const addrs = [['Coin', link(c.tokenMint, 'token')], ['PAXG (Paxos)', link(c.paxgMint, 'token')], ['Treasury', link(c.treasury)], ['Trade', c.tradeUrl ? `<a href="${c.tradeUrl}" target="_blank" rel="noopener">pump.fun ↗</a>` : '<span class="muted">at launch</span>']];
+  const addrs = [['Coin', link(c.tokenMint, 'token')], ['PAXG (Paxos)', link(c.paxgMint, 'token')], ['Treasury', link(c.treasury)], ['Trade', c.tradeUrl ? `<a href="${c.tradeUrl}" target="_blank" rel="noopener">Raydium ↗</a>` : '<span class="muted">at launch</span>']];
   document.getElementById('addrTable').innerHTML = addrs.map((r) => `<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('');
   // highlight current section
   const links = [...document.querySelectorAll('#toc a')];

@@ -1,7 +1,7 @@
 {
   "name": "ore",
   "version": "1.0.0",
-  "description": "Hold the coin, earn PAXG every 15 minutes (Solana, Meteora, PAXG quote)",
+  "description": "Hold ORE, earn PAXG every 15 minutes (Solana, Raydium LaunchLab, fees swapped to PAXG)",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",
@@ -9,13 +9,12 @@
     "keeper:force": "node src/keeper.js --force",
     "launch": "node scripts/launch.js",
     "launch:send": "node scripts/launch.js --send",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "postinstall": "npm i --no-save --ignore-scripts @raydium-io/raydium-sdk-v2@latest || true"
   },
   "license": "UNLICENSED",
   "dependencies": {
-    "@meteora-ag/cp-amm-sdk": "^1.5.1",
-    "@meteora-ag/dynamic-bonding-curve-sdk": "^2.0.1",
-    "@pump-fun/pump-sdk": "^4.3.1",
+    "@raydium-io/raydium-sdk-v2": "latest",
     "@solana/spl-token": "^0.4.15",
     "@solana/web3.js": "^1.99.0",
     "bn.js": "^5.2.5",
