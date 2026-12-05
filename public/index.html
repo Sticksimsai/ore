@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ore — Real Gold Yield on Solana, Every 15 Minutes</title>
 <meta name="description" content="Hold ORE, earn PAXG every 15 minutes. Every PAXG is one troy ounce of allocated, vaulted gold.">
-<meta property="og:image" content="/img/coin3d.webp">
+<meta property="og:image" content="/img/ore-token.png">
 <link rel="icon" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,200..500;1,6..72,200..500&family=Geist:wght@400..700&family=Geist+Mono:wght@400..600&display=swap" rel="stylesheet">
@@ -36,8 +36,8 @@
   </div>
 
   <div class="appwin-wrap fade d4">
-    <img class="coin3d a" src="/img/coin3d.webp" alt="">
-    <img class="coin3d b" src="/img/coin3d.webp" alt="">
+    <img class="coin3d a" src="/img/ore-bar.webp" alt="">
+    <img class="coin3d b" src="/img/ore-bar.webp" alt="">
     <div class="appwin">
       <div class="bar">
         <div class="brand"><span class="logo"><span class="mk"><svg viewBox="0 0 16 16"><path d="M3 12 7.2 5.5 9.5 9 11 7l2 5Z" fill="#191400"/></svg></span></span>Ore</div>
@@ -127,9 +127,11 @@
   <div class="bento">
     <div class="card reveal"><div class="hd"><div><h3>Total gold distributed</h3><p>Cumulative PAXG paid to holders, cycle by cycle.</p></div><span class="pill ok">Live</span></div>
       <div class="chart mini-chart" id="cumChart"></div></div>
-    <div class="card glow-card reveal"><div class="spot"></div>
-      <div class="eq-pill"><span class="tk">PAXG</span>=<span class="tk oz">1 oz</span></div>
+    <div class="card glow-card reveal">
+      <div class="vid-wrap scale-vid"><video class="gold-vid" autoplay muted loop playsinline preload="metadata" poster="/img/scale-poster.jpg"><source src="/media/scale.mp4" type="video/mp4"></video></div>
+      <div class="glow-txt"><span class="eq-line"><b>1 PAXG</b><i>=</i><b>1 troy oz</b></span>
       <h3>One token, one ounce.</h3><p>Every PAXG is backed by a fine troy ounce of London Good Delivery gold held by Paxos Trust Company.</p></div>
+    </div>
   </div>
   <div class="bento-2">
     <div class="card reveal">
@@ -176,7 +178,7 @@
   <div class="how">
     <div class="card ready reveal">
       <h3>Ready to get started?</h3><p>Buy ORE, hold through a cycle, and gold starts landing in your wallet.</p>
-      <img src="/img/coin3d.webp" alt="">
+      <div class="vid-wrap bar-vid"><video class="gold-vid" autoplay muted loop playsinline preload="metadata" poster="/img/ore-bar-poster.jpg"><source src="/media/ore-bar.mp4" type="video/mp4"></video></div>
       <a class="btn yellow" href="/dashboard" style="justify-content:center">Start today</a>
     </div>
     <div>

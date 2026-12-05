@@ -68,7 +68,7 @@ const Motion = (() => {
           win.style.setProperty('--tilt', (18 * (1 - p)).toFixed(2) + 'deg');
           win.style.setProperty('--sc', (0.94 + 0.06 * p).toFixed(3));
         }
-        coins.forEach((c, i) => { if (!still) c.style.transform = `translate(${mx * (i ? -26 : 34)}px, ${my * (i ? -20 : 26) - scrollY * (i ? .06 : .1)}px)${i ? ' scaleX(-1)' : ''}`; });
+        coins.forEach((c, i) => { if (!still) c.style.transform = `translate(${mx * (i ? -26 : 34)}px, ${my * (i ? -20 : 26) - scrollY * (i ? .06 : .1)}px)`; });
         ticking = false;
       });
     }
