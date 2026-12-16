@@ -609,3 +609,23 @@ a.logo.wordmark:hover { filter: drop-shadow(0 0 8px rgba(255, 196, 84, .65)) dro
 footer .fx { display: inline-flex; align-items: center; gap: 7px; }
 footer .fx svg { width: 13px; height: 13px; }
 .nav-links .x svg path, footer .fx svg path { fill: currentColor; }
+
+/* ======================= v12: custom icon set (icons.svg) ======================= */
+/* Icons sit in struck-coin medallions: dark gold face, fine rim, two-tone gold line glyph. */
+.ic { width: 44px; height: 44px; border-radius: 50%; color: #f1cc76; border: 1px solid rgba(243, 207, 120, .3);
+  background: radial-gradient(circle at 32% 24%, #2b2413 0%, #120e06 62%, #0b0904 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 180, .14), inset 0 0 0 3px rgba(0, 0, 0, .45), inset 0 0 0 4px rgba(243, 207, 120, .1), 0 8px 20px rgba(0, 0, 0, .45);
+  transition: transform .5s cubic-bezier(.2, .8, .2, 1), box-shadow .4s ease, color .3s ease; }
+.ic svg { width: 21px; height: 21px; stroke: none; fill: none; overflow: visible; }
+.ic.solid { color: #ffe1a0; border-color: rgba(243, 207, 120, .5); background: radial-gradient(circle at 32% 24%, #3a2f12 0%, #171105 62%, #0d0a04 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 180, .2), inset 0 0 0 3px rgba(0, 0, 0, .45), inset 0 0 0 4px rgba(243, 207, 120, .16), 0 0 26px rgba(255, 186, 64, .12); }
+:is(.card, .feat, .pg, .tile, .bento > *, .pgrid > *):hover .ic { transform: rotate(-8deg) scale(1.04); color: #fff0c2; box-shadow: inset 0 1px 0 rgba(255, 236, 180, .22), inset 0 0 0 3px rgba(0, 0, 0, .45), inset 0 0 0 4px rgba(243, 207, 120, .22), 0 0 30px rgba(255, 186, 64, .22); }
+.rt-node svg, .rt-base-ic svg { stroke: none !important; fill: none !important; width: 21px !important; height: 21px !important; }
+.rt-base-ic { border-radius: 50%; }
+
+/* Labels and the hero badge: a small gold ingot mark instead of a star tile. */
+.label::before, .badge i { content: ''; width: 18px; height: 18px; border-radius: 0; box-shadow: none; flex: none;
+  background: linear-gradient(180deg, #fff1c4, #f3cf78 55%, #c9962f);
+  -webkit-mask: url(/img/ingot-mark.svg) center / contain no-repeat; mask: url(/img/ingot-mark.svg) center / contain no-repeat;
+  filter: drop-shadow(0 0 4px rgba(255, 190, 70, .45)); }
+.badge, .label { padding-left: 10px; }
