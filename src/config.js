@@ -12,7 +12,7 @@ const config = {
     name: env('BRAND_NAME', 'Ore'),
     ticker: env('TOKEN_TICKER', 'ORE'),
     tagline: env('BRAND_TAGLINE', 'Struck from the chain, paid out in gold.'),
-    xUrl: env('X_URL', ''),
+    xUrl: env('X_URL', 'https://x.com/mineyourore'),
     siteUrl: env('SITE_URL', ''),
   },
   rpcUrl: env('RPC_URL', 'https://api.mainnet-beta.solana.com'),

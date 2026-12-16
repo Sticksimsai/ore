@@ -594,3 +594,18 @@ footer .tok code { color: var(--y); }
 }
 @keyframes rtRunV { from { top: 0; } to { top: 104%; } }
 @media (prefers-reduced-motion: reduce) { .rt-pulse { display: none; } .rt-node { animation: none; color: var(--y); border-color: rgba(255,210,31,.4); } }
+
+/* ======================= v11: Ore wordmark + X ======================= */
+.wordmark { font-family: 'Newsreader', Georgia, serif; font-weight: 400; font-variation-settings: 'opsz' 72; font-size: 27px; line-height: 1; letter-spacing: -.005em;
+  color: #f6d98e; background: linear-gradient(180deg, #fff1c4 0%, #f3cf78 55%, #d9a843 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 6px rgba(255, 196, 84, .45)) drop-shadow(0 0 18px rgba(255, 176, 48, .22)); transition: filter .3s ease; }
+a.logo.wordmark { gap: 0; padding-bottom: 2px; }
+a.logo.wordmark:hover { filter: drop-shadow(0 0 8px rgba(255, 196, 84, .65)) drop-shadow(0 0 26px rgba(255, 176, 48, .35)); }
+.wordmark.sm { font-size: 20px; }
+.nav-links { align-items: center; }
+.nav-links .x { display: inline-grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 1px solid var(--line-2); color: var(--ink); }
+.nav-links .x:hover { border-color: var(--y); color: var(--y); }
+.nav-links .x svg { width: 15px; height: 15px; }
+footer .fx { display: inline-flex; align-items: center; gap: 7px; }
+footer .fx svg { width: 13px; height: 13px; }
+.nav-links .x svg path, footer .fx svg path { fill: currentColor; }

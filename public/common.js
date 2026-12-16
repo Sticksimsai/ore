@@ -3,12 +3,11 @@ const App = { cfg: null };
 
 const XICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.2 2.25h3.4l-7.4 8.46L23 21.75h-6.8l-5.3-6.95-6.1 6.95H1.4l7.9-9.05L1 2.25h7l4.8 6.35 5.4-6.35Zm-1.2 17.5h1.9L7.1 4.15H5.1l11.9 15.6Z"/></svg>';
 
-const MARK = '<span class="mk"><svg viewBox="0 0 16 16"><path d="M3 12 7.2 5.5 9.5 9 11 7l2 5Z" fill="#191400"/></svg></span>';
 function navHtml(active) {
   const l = (href, t) => `<a href="${href}" class="${active === href ? 'on' : ''}">${t}</a>`;
   return `<header class="nav">
-    <a class="logo" href="/">${MARK}<span data-brand>Ore</span></a>
-    <nav class="nav-links" id="navLinks">${l('/#why', 'Why Ore')}${l('/#gold', 'PAXG')}${l('/#how', 'How it works')}${l('/docs', 'Docs')}${l('/verify', 'Verify')}<a href="#" class="x" data-x target="_blank" rel="noopener">X</a></nav>
+    <a class="logo wordmark" href="/" aria-label="Ore home">Ore</a>
+    <nav class="nav-links" id="navLinks">${l('/#why', 'Why Ore')}${l('/#gold', 'PAXG')}${l('/#how', 'How it works')}${l('/docs', 'Docs')}${l('/verify', 'Verify')}<a href="https://x.com/mineyourore" class="x" data-x target="_blank" rel="noopener" aria-label="Ore on X">${XICON}</a></nav>
     <a class="btn white" href="/dashboard">Open app</a>
     <button class="nav-burger" aria-label="Menu" onclick="document.getElementById('navLinks').classList.toggle('open')">
       <svg width="20" height="20" viewBox="0 0 20 20" stroke="currentColor" stroke-width="1.6"><path d="M3 7h14M3 13h14"/></svg></button>
@@ -17,7 +16,7 @@ function navHtml(active) {
 
 function footerHtml() {
   return `<footer>
-    <nav><a href="/dashboard">Dashboard</a><a href="/#how">How it works</a><a href="/docs">Docs</a><a href="/verify">Verify</a><a href="/terms">Terms &amp; risk</a></nav>
+    <nav><a href="/dashboard">Dashboard</a><a href="/#how">How it works</a><a href="/docs">Docs</a><a href="/verify">Verify</a><a href="/terms">Terms &amp; risk</a><a href="https://x.com/mineyourore" data-x target="_blank" rel="noopener" class="fx">${XICON}<span>@mineyourore</span></a></nav>
     <a class="tok" data-token-link target="_blank" rel="noopener" hidden>Token <code data-token-short></code> ↗</a>
   </footer>
   <p class="disc"><span data-brand>Ore</span> is an independent community protocol on Solana and is not affiliated with Paxos. PAXG is issued by Paxos Trust Company. Nothing here is financial advice.</p>`;
@@ -94,7 +93,7 @@ async function boot(active) {
   document.querySelectorAll('[data-brand]').forEach((e) => (e.textContent = c.brand.name));
   document.querySelectorAll('[data-ticker]').forEach((e) => (e.textContent = '$' + c.brand.ticker));
   document.querySelectorAll('[data-tick]').forEach((e) => (e.textContent = c.brand.ticker));
-  document.querySelectorAll('[data-x]').forEach((e) => { if (c.brand.xUrl) { e.href = c.brand.xUrl; e.hidden = false; } else e.remove(); });
+  document.querySelectorAll('[data-x]').forEach((e) => { if (c.brand.xUrl) e.href = c.brand.xUrl; });
   document.querySelectorAll('[data-token-link]').forEach((e) => { if (c.tokenMint) { e.href = `https://solscan.io/token/${c.tokenMint}`; e.hidden = false; } });
   document.querySelectorAll('[data-token-short]').forEach((e) => (e.textContent = fmt.short(c.tokenMint)));
   document.querySelectorAll('[data-paxg]').forEach((e) => (e.textContent = c.paxgMint));
