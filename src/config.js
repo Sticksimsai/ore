@@ -44,7 +44,8 @@ const config = {
   jupApiKey: env('JUP_API_KEY', ''), // optional; without it the public rate-limited endpoint is used
   swapSlippageBps: num('SWAP_SLIPPAGE_BPS', 100),
   minSwapSol: num('MIN_SWAP_SOL', 0.002), // smaller fee balances wait for the next cycle
-  gasFloorSol: num('GAS_FLOOR_SOL', 0.1), // below this, part of the fees tops up the treasury's gas
+  gasFloorSol: num('GAS_FLOOR_SOL', 0.1),
+  gasReserveSol: num('GAS_RESERVE_SOL', 0.1), // coin launched elsewhere: SOL above this in the treasury counts as fees // below this, part of the fees tops up the treasury's gas
   gasSkimBps: num('GAS_SKIM_BPS', 1000), // share kept as SOL while topping up (10%)
 };
 

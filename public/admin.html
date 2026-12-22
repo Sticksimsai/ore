@@ -60,6 +60,13 @@
         <h3 style="font-size:28px">Launch <span data-ticker>$ORE</span></h3>
         <div id="launchInfo" style="margin-top:10px"></div>
         <div id="launchForm">
+          <div class="reg">
+            <div class="k2" style="margin-top:6px"><b>Launched on Proxima?</b> Paste the mint and the fee % you'll send to the treasury. The site and the 15-minute payouts go live straight away; nothing is created on-chain.</div>
+            <input class="adm" id="regMint" placeholder="ORE mint address" autocomplete="off" spellcheck="false">
+            <div style="display:flex;gap:10px"><input class="adm" id="regFee" placeholder="Fee % to treasury (e.g. 1)" inputmode="decimal" style="flex:1"><input class="adm" id="regConfirm" placeholder="Type REGISTER" autocomplete="off" style="flex:1"></div>
+            <button class="btn yellow" id="register">Register coin</button>
+            <div class="k2" style="margin:22px 0 4px;opacity:.7">Or launch from here instead:</div>
+          </div>
           <div class="k2" style="margin-top:16px">Type <b class="gold" id="phrase">LAUNCH ORE</b> to confirm. This creates ORE's platform and coin on Raydium LaunchLab (paired with SOL) on mainnet. It can't be undone.</div>
           <input class="adm" id="confirm" autocomplete="off">
           <button class="btn yellow" id="launch" disabled>Launch now</button>
@@ -76,7 +83,7 @@
   </div>
 </main></div></div>
 
-<script src="/common.js?v=12"></script>
+<script src="/common.js?v=13"></script>
 <script>
 (async () => {
   const cfg = await boot('/admin');
@@ -115,7 +122,7 @@
 
     if (st.launched) {
       el('launchForm').hidden = true;
-      el('launchInfo').innerHTML = kv('Status', '<span class="pill ok">Live</span>') + kv('Coin', `<code>${st.tokenMint}</code>`) + kv('Venue', 'Raydium LaunchLab · paired with SOL') + kv('Fee to holders', st.launch?.feeBps ? (st.launch.feeBps / 100) + '% on the curve, then ' + ((st.launch.migratedFeeBps || 211) / 100) + '% on Raydium' : '—') + (st.poolId ? kv('Pool', `<code>${st.poolId}</code>`) : '') +
+      el('launchInfo').innerHTML = kv('Status', '<span class="pill ok">Live</span>') + kv('Coin', `<code>${st.tokenMint}</code>`) + kv('Venue', 'Raydium LaunchLab · paired with SOL' + (st.launch?.external ? ' · launched on Proxima' : '')) + kv('Fee to holders', st.launch?.feeBps ? (st.launch.external ? (st.launch.feeBps / 100) + '% (sent to the treasury)' : (st.launch.feeBps / 100) + '% on the curve, then ' + ((st.launch.migratedFeeBps || 211) / 100) + '% on Raydium') : '—') + (st.poolId ? kv('Pool', `<code>${st.poolId}</code>`) : '') +
         (st.launch?.sig ? kv('Launch tx', `<a href="https://solscan.io/tx/${st.launch.sig}" target="_blank" rel="noopener">view ↗</a>`) : '') + kv('Trade', `<a href="${st.tradeUrl}" target="_blank" rel="noopener">Raydium ↗</a>`);
     } else {
       el('launchInfo').innerHTML = kv('Name / ticker', `${cfg.brand.name} / ${cfg.brand.ticker}`) + kv('Metadata', `<a href="${st.metadataUri}" target="_blank" rel="noopener">${st.metadataUri.replace(/^https?:\/\//, '')}</a>`) + kv('Pair', 'ORE / SOL on Raydium LaunchLab · fees paid out as PAXG') +
@@ -131,6 +138,15 @@
   }
 
   el('confirm').oninput = () => { el('launch').disabled = !(st?.preflight?.ready && el('confirm').value.trim() === phrase); };
+  el('register').onclick = async () => {
+      const log = el('launchLog'); log.hidden = false; log.textContent = 'Checking the mint on mainnet…';
+      el('register').disabled = true;
+      try {
+        const j = await call('/api/admin/register', { mint: el('regMint').value, feePct: el('regFee').value, confirm: el('regConfirm').value.trim() });
+        log.textContent = `Registered ${j.tokenMint}\nPool: ${j.poolId || 'not found yet, picked up automatically'}\nFee to holders: ${j.feeBps / 100}%\nPayouts start at the next 15-minute mark.`;
+        setTimeout(refresh, 800);
+      } catch (e) { log.textContent = 'Not registered: ' + e.message; el('register').disabled = false; }
+    };
   el('launch').onclick = async () => {
     el('launch').disabled = true; el('launch').textContent = 'Launching…';
     el('launchLog').hidden = false; el('launchLog').textContent = 'Creating ORE\'s platform and coin on Raydium LaunchLab…';

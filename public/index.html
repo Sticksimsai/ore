@@ -23,7 +23,7 @@
   <div class="wrap">
     <span class="badge fade d1"><i aria-hidden="true"></i>Gold yield on Solana</span>
     <h1 data-words>Real gold, paid to holders<br><em>every 15 minutes</em></h1>
-    <p class="lede fade d3">Every ORE trade pays a 3% fee. The treasury turns it into PAXG and splits it between ORE holders 96 times a day — each PAXG backed 1:1 by a troy ounce in the vault.</p>
+    <p class="lede fade d3">Every ORE trade pays a <span data-fee>3%</span> fee. The treasury turns it into PAXG and splits it between ORE holders 96 times a day — each PAXG backed 1:1 by a troy ounce in the vault.</p>
     <div class="cta-row fade d4">
       <a class="btn yellow" href="/dashboard"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M8 1.5 9.8 6.2 14.5 8 9.8 9.8 8 14.5 6.2 9.8 1.5 8 6.2 6.2Z"/></svg>Start earning</a>
       <a class="btn" href="#why">Explore features <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 11 11 5M6 5h5v5"/></svg></a>
@@ -85,7 +85,7 @@
   </div>
   <div class="route">
     <div class="rt-line"><span class="rt-pulse"></span></div>
-    <ol class="rt-list"><li class="rt-st" style="--i:0"><span class="rt-n">01</span><span class="rt-node"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/icons.svg?v=1#i-candles"/></svg></span><b>Raydium LaunchLab</b><small>Every trade pays 3% to the treasury</small></li><li class="rt-st" style="--i:1"><span class="rt-n">02</span><span class="rt-node"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/icons.svg?v=1#i-hourglass"/></svg></span><b>Keeper</b><small>Collects the fees every 15 minutes</small></li><li class="rt-st" style="--i:2"><span class="rt-n">03</span><span class="rt-node"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/icons.svg?v=1#i-swap"/></svg></span><b>Jupiter</b><small>Swaps them into PAXG at the best price</small></li><li class="rt-st" style="--i:3"><span class="rt-n">04</span><span class="rt-node"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/icons.svg?v=1#i-census"/></svg></span><b>Helius</b><small>Takes a snapshot of every holder</small></li><li class="rt-st" style="--i:4"><span class="rt-n">05</span><span class="rt-node"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/icons.svg?v=1#i-seal"/></svg></span><b>Token-2022</b><small>Sends native PAXG, no wrapping</small></li><li class="rt-st" style="--i:5"><span class="rt-n">06</span><span class="rt-node"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/icons.svg?v=1#i-ingot"/></svg></span><b>Paxos PAXG</b><small>Lands in your wallet: 1 token is 1 oz of gold</small></li></ol>
+    <ol class="rt-list"><li class="rt-st" style="--i:0"><span class="rt-n">01</span><span class="rt-node"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/icons.svg?v=1#i-candles"/></svg></span><b>Raydium LaunchLab</b><small>Every trade pays <span data-fee>3%</span> to the treasury</small></li><li class="rt-st" style="--i:1"><span class="rt-n">02</span><span class="rt-node"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/icons.svg?v=1#i-hourglass"/></svg></span><b>Keeper</b><small>Collects the fees every 15 minutes</small></li><li class="rt-st" style="--i:2"><span class="rt-n">03</span><span class="rt-node"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/icons.svg?v=1#i-swap"/></svg></span><b>Jupiter</b><small>Swaps them into PAXG at the best price</small></li><li class="rt-st" style="--i:3"><span class="rt-n">04</span><span class="rt-node"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/icons.svg?v=1#i-census"/></svg></span><b>Helius</b><small>Takes a snapshot of every holder</small></li><li class="rt-st" style="--i:4"><span class="rt-n">05</span><span class="rt-node"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/icons.svg?v=1#i-seal"/></svg></span><b>Token-2022</b><small>Sends native PAXG, no wrapping</small></li><li class="rt-st" style="--i:5"><span class="rt-n">06</span><span class="rt-node"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/icons.svg?v=1#i-ingot"/></svg></span><b>Paxos PAXG</b><small>Lands in your wallet: 1 token is 1 oz of gold</small></li></ol>
   </div>
   <div class="rt-base">
     <span class="rt-base-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="/icons.svg?v=1#i-layers"/></svg></span>
@@ -212,7 +212,7 @@
       <h2 class="reveal" style="font-size:clamp(36px,4vw,52px);line-height:1.05;margin-bottom:10px">How every <em>cycle</em> works</h2>
       <p class="muted reveal" style="margin:0 0 22px">From a trade to gold in your wallet, every 15 minutes. The step running now is highlighted.</p>
       <div class="steps stagger" id="steps">
-        <div class="step"><div class="n">1</div><div><h4>Trades pay a fee</h4><p>Every ORE buy and sell on Raydium pays 3% to the treasury.</p></div><span class="st"></span></div>
+        <div class="step"><div class="n">1</div><div><h4>Trades pay a fee</h4><p>Every ORE buy and sell on Raydium pays <span data-fee>3%</span> to the treasury.</p></div><span class="st"></span></div>
         <div class="step"><div class="n">2</div><div><h4>Treasury buys gold</h4><p>Every 15 minutes the keeper collects the fees and swaps them to PAXG. Only new gold counts.</p></div><span class="st"></span></div>
         <div class="step"><div class="n">3</div><div><h4>Holders are counted</h4><p>Every balance is read from chain. Pools and the treasury are excluded.</p></div><span class="st"></span></div>
         <div class="step"><div class="n">4</div><div><h4>Gold lands</h4><p>Your share goes to your wallet, or into hold mode for the bonus.</p></div><span class="st"></span></div>
@@ -265,7 +265,7 @@
   <div class="cta-row"><a class="btn yellow" href="/dashboard">Open dashboard</a><a class="btn" href="/docs">Read the docs</a></div>
 </div>
 
-<script src="/common.js?v=12"></script>
+<script src="/common.js?v=13"></script>
 <script src="/motion.js"></script>
 <script src="/charts.js"></script>
 <script>

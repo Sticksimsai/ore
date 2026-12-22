@@ -210,6 +210,34 @@ app.post('/api/admin/launch', admin, async (req, res) => {
   } catch (e) { res.status(400).json({ error: e.message }); }
 });
 
+// ORE launched outside this site (e.g. on Proxima): register the mint so the site and keeper go live.
+app.post('/api/admin/register', admin, async (req, res) => {
+  try {
+    if (req.body?.confirm !== 'REGISTER') throw new Error('Type REGISTER to confirm');
+    if (config.tokenMint) throw new Error('Already live with ' + config.tokenMint);
+    if (!config.databaseUrl) throw new Error('Connect Postgres (DATABASE_URL) first');
+    const { PublicKey } = require('@solana/web3.js');
+    let mint;
+    try { mint = new PublicKey(String(req.body.mint || '').trim()); } catch { throw new Error('That is not a valid mint address'); }
+    const chain = require('./chain');
+    const conn = chain.conn();
+    const acc = await conn.getAccountInfo(mint);
+    if (!acc) throw new Error('No token found at that address on mainnet');
+    const ray = require('./raydium');
+    const pool = ray.poolFor(mint);
+    const poolLive = !!(await conn.getAccountInfo(pool));
+    const feeBps = Math.round(Number(req.body.feePct) * 100);
+    if (!(feeBps > 0 && feeBps <= 1000)) throw new Error('Enter the fee % that goes to the treasury (e.g. 1)');
+    const launch = {
+      venue: 'launchlab', source: 'proxima', external: true, quote: 'SOL', tokenMint: mint.toBase58(),
+      poolId: poolLive ? pool.toBase58() : '', feeBps, launchedAt: Date.now(),
+    };
+    await runtime.saveLaunch(launch);
+    savedFeeBps = feeBps;
+    res.json({ ok: true, ...launch, poolFound: poolLive });
+  } catch (e) { res.status(400).json({ error: e.message }); }
+});
+
 app.post('/api/admin/run', admin, async (req, res) => {
   try { res.json(await keeper.runCycle({ force: true })); } catch (e) { res.status(500).json({ error: e.message }); }
 });

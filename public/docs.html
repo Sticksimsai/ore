@@ -23,12 +23,12 @@
     <article>
       <h2 id="intro">Introduction</h2>
       <p><span data-ticker>$ORE</span> is a fixed-supply Solana coin whose trading pair is PAXG, not SOL or USDC. That one choice is the whole design: every trade pays its fee in gold, and the protocol passes that gold to the people holding the coin.</p>
-      <p>The coin launches on Raydium LaunchLab, paired with SOL, on ORE's own LaunchLab platform. The treasury owns that platform and is the coin's creator, so every bonding-curve trade pays 3% to the treasury (2.5% platform fee and 0.5% creator fee, on top of Raydium's own 0.25%). When the curve fills, LaunchLab moves ORE to a Raydium pool automatically; there a 2.1% creator fee keeps flowing to the treasury, and the pool's liquidity is locked for good.</p>
+      <p>ORE trades on Raydium LaunchLab, paired with SOL. A share of every trade is sent to the treasury as a fee (shown on the home page). When the bonding curve fills, LaunchLab moves ORE to a Raydium pool automatically and the fees keep coming. The treasury's address is public, so anyone can watch fees arrive and payouts leave on Solscan.</p>
 
       <h2 id="funding">Cycles and funding</h2>
       <p>A cycle runs every <b data-cycle-min>15</b> minutes, which is <b id="dPerDay">96</b> cycles a day. Each cycle the keeper:</p>
       <ol>
-        <li>collects ORE's trading fees from Raydium (the curve before graduation, the pool after),</li>
+        <li>takes the trading fees that have reached the treasury,</li>
         <li>swaps them from SOL into PAXG through Jupiter,</li>
         <li>reads the treasury's PAXG balance and subtracts what's already owed to holders,</li>
         <li>treats only what's left as this cycle's gold,</li>
@@ -75,7 +75,7 @@
     </article>
   </div>
 </main></div></div>
-<script src="/common.js?v=12"></script>
+<script src="/common.js?v=13"></script>
 <script>
 (async () => {
   const c = await boot('/docs');

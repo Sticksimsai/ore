@@ -130,6 +130,7 @@ async function sweepFees(stage) {
   const { TxVersion } = sdk();
   const out = { sigs: [], errors: [] };
   const cb = PRIORITY();
+  if (!config.platformId) return out; // launched elsewhere: fees are sent to the treasury, nothing to claim here
   if (config.platformId) {
     const platformId = new PublicKey(config.platformId);
     await tryTx('platform fees', () => r.launchpad.claimVaultPlatformFee({
@@ -183,6 +184,8 @@ async function swapFeesToPaxg() {
   const conn = chain.conn();
   const payer = chain.treasury();
   const owner = payer.publicKey;
+  // ORE launched elsewhere (e.g. Proxima): fees are sent to the treasury, usually as plain SOL.
+  if (!config.platformId) return swapNativeExcess(conn, payer);
   const wsol = await wsolBalance(conn, owner);
   const out = { wsol: wsol.toString(), swapped: '0', paxgOut: '0', gasTopUp: '0', sig: null };
   if (wsol < BigInt(Math.round(config.minSwapSol * 1e9))) return out;
@@ -212,7 +215,41 @@ async function swapFeesToPaxg() {
   return out;
 }
 
+// Launched elsewhere: unwrap any wSOL, then swap every lamport above the gas reserve into PAXG.
+async function swapNativeExcess(conn, payer) {
+  const owner = payer.publicKey;
+  const out = { mode: 'external', swapped: '0', paxgOut: '0', gasTopUp: '0', sig: null };
+  if ((await wsolBalance(conn, owner)) > 0n) {
+    const close = new Transaction().add(
+      ComputeBudgetProgram.setComputeUnitPrice({ microLamports: PRIORITY().microLamports }),
+      createCloseAccountInstruction(wsolAta(owner), owner, owner),
+    );
+    await sendAndConfirmTransaction(conn, close, [payer], { commitment: 'confirmed' });
+  }
+  const lamports = BigInt(await conn.getBalance(owner));
+  // Keep enough for gas, plus room to open PAXG accounts for new holders and the swap's own fees.
+  const keep = BigInt(Math.round(config.gasReserveSol * 1e9));
+  if (lamports <= keep) return out;
+  const amount = lamports - keep;
+  if (amount < BigInt(Math.round(config.minSwapSol * 1e9))) return out;
+  const q = await quote(amount.toString());
+  const built = await jup('/swap', {
+    quoteResponse: q, userPublicKey: owner.toBase58(), wrapAndUnwrapSol: true, dynamicComputeUnitLimit: true,
+    prioritizationFeeLamports: { priorityLevelWithMaxLamports: { maxLamports: 2_000_000, priorityLevel: 'high' } },
+  });
+  const tx = VersionedTransaction.deserialize(Buffer.from(built.swapTransaction, 'base64'));
+  tx.sign([payer]);
+  const sig = await conn.sendRawTransaction(tx.serialize(), { skipPreflight: false, maxRetries: 3 });
+  const conf = await conn.confirmTransaction({ signature: sig, blockhash: tx.message.recentBlockhash, lastValidBlockHeight: built.lastValidBlockHeight }, 'confirmed');
+  if (conf.value.err) throw new Error('PAXG swap failed: ' + JSON.stringify(conf.value.err));
+  return { ...out, sig, swapped: amount.toString(), paxgOut: String(q.outAmount) };
+}
+
+// The LaunchLab pool for a coin paired with SOL.
+const poolFor = (mint) => sdk().getPdaLaunchpadPoolId(programId(), new PublicKey(mint), NATIVE_MINT).publicKey;
+
 module.exports = {
+  poolFor, swapNativeExcess,
   raydium, solConfigId, platformPda, globalConfig, platformInfo, createPlatform, createLaunch, poolState,
   sweepFees, swapFeesToPaxg, quote, sortsBeforeSol, bpsToRate, CREATOR_FEE_ON_SOL,
 };

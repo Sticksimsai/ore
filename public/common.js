@@ -93,6 +93,7 @@ async function boot(active) {
   document.querySelectorAll('[data-brand]').forEach((e) => (e.textContent = c.brand.name));
   document.querySelectorAll('[data-ticker]').forEach((e) => (e.textContent = '$' + c.brand.ticker));
   document.querySelectorAll('[data-tick]').forEach((e) => (e.textContent = c.brand.ticker));
+  if (c.feeBps) document.querySelectorAll('[data-fee]').forEach((e) => (e.textContent = +(c.feeBps / 100).toFixed(2) + '%'));
   document.querySelectorAll('[data-x]').forEach((e) => { if (c.brand.xUrl) e.href = c.brand.xUrl; });
   document.querySelectorAll('[data-token-link]').forEach((e) => { if (c.tokenMint) { e.href = `https://solscan.io/token/${c.tokenMint}`; e.hidden = false; } });
   document.querySelectorAll('[data-token-short]').forEach((e) => (e.textContent = fmt.short(c.tokenMint)));

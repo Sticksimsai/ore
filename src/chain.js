@@ -130,7 +130,13 @@ async function signatureOutcome(sig, lastValidBlockHeight) {
 // (LaunchLab migrates it automatically once the curve fills).
 async function maintainPool() {
   const out = { stage: 'none', actions: [], venue: 'launchlab' };
-  if (!config.tokenMint || !config.poolId) return out;
+  if (!config.tokenMint) return out;
+  if (!config.poolId) {
+    // Registered before its pool was visible: find the LaunchLab pool from the mint.
+    const ray = require('./raydium');
+    const pool = ray.poolFor(config.tokenMint);
+    if (await conn().getAccountInfo(pool)) config.poolId = pool.toBase58(); else return out;
+  }
   const p = await require('./raydium').poolState().catch(() => null);
   if (!p) return out;
   return { ...out, stage: p.status, progress: p.status === 'graduated' ? 1 : p.progress, raisedSol: p.raisedSol, targetSol: p.targetSol };
