@@ -64,7 +64,7 @@ config.launchDefaults = {
   raiseSol: num('RAISE_SOL', 85), // SOL raised on the curve before ORE graduates to Raydium
   description: env('TOKEN_DESCRIPTION', 'Hold ORE, earn PAXG — real gold — every 15 minutes. Every trade pays its fee in gold, split between holders.'),
 };
-config.launchDefaults.feeBps = config.launchDefaults.platformFeeBps + config.launchDefaults.creatorFeeBps;
+config.launchDefaults.feeBps = num('FEE_BPS', config.launchDefaults.platformFeeBps + config.launchDefaults.creatorFeeBps); // FEE_BPS: fee share sent to the treasury when ORE launched elsewhere
 config.cycleMs = config.cycleMinutes * 60 * 1000;
 config.cyclesPerDay = Math.round((24 * 60) / config.cycleMinutes);
 config.maxBonusCycles = Math.round(config.holdBonusCap / config.holdBonusStep);
